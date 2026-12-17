@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.vercel/
+*.log
+.DS_Store
+
+# Secrets: never commit. Only .env.example (names, no values) is tracked.
+.env
+.env.*
+!.env.example
+
+# Local dev database files
+data/
+*.db
