@@ -139,3 +139,13 @@ same key returns the original response instead of sending twice.
   `chat.created` subscription (sandbox welcome) also exists; leave it alone.
 - Production probe: a correctly signed `message.delivered` returned 200
   (ignored), a forged signature returned 401, an unsigned request 401.
+- **Invisible ink works from the sandbox line** (real iPhone, 20:41 UTC):
+  `POST /v3/chats/{chatId}/messages` with
+  `{ "message": { "parts": [...], "effect": { "type": "bubble", "name": "invisible" } } }`
+  arrived blurred and revealed on swipe; Linq's message history shows
+  `effect: {type: bubble, name: invisible}`, delivered. The OpenAPI shape is
+  the right one (difference 3 above is settled). Screen effect `confetti`
+  works the same way. See traces/2026-12-18_m1_ink_spike.md.
+- Linq's own sandbox welcome replies ("Activated. You can now text <handle>
+  …") put raw handles in outbound text. The public turn mirror must redact
+  outbound text as well as inbound.

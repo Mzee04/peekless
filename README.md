@@ -4,7 +4,7 @@ Peekless hides each person's Christmas gift under iMessage invisible ink, then u
 
 Merry Shipmas 2026 · Main Challenge: Linq · One Text Away · Built by Toyyib Olamilekan
 
-> **Status: M1 live spike.** https://peekless.vercel.app is up and connected to the Linq number +14045630924, in test mode: START gets a reply, INK sends a test bubble under invisible ink. The game itself (rounds, gifts, dice confession) is not live yet, and there are no real users yet. This README only lists numbers that come from real runs or test output.
+> **Status: M1 live spike.** https://peekless.vercel.app is up and connected to the Linq number +14045630924, in test mode: START gets a reply, INK sends a test bubble under invisible ink (confirmed blurred on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)). The game itself (rounds, gifts, dice confession) is not live yet, and there are no real users yet. This README only lists numbers that come from real runs or test output.
 
 ## How it works (planned for v1)
 

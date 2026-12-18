@@ -17,7 +17,11 @@ from (peer note, real user, own test). Only real feedback is listed.
   ink, CONFETTI tests the reveal effect. Silent on opt-out words.
 - Own test → change: Vercel's build failed under TypeScript 7 (Node types not
   found), so the project pins TypeScript 5.9.
-- Waiting on: the real-iPhone check that invisible ink renders.
+- **Exit check passed (20:39–20:42 UTC):** on Toyyib's iPhone, START got a
+  reply in 1.16 s, the INK bubble arrived blurred under invisible ink and
+  revealed on swipe, CONFETTI played. Replies landed 0.5–1.2 s after each
+  text; server time 84–170 ms. Trace: traces/2026-12-18_m1_ink_spike.md.
+  The blurred-image fallback is not needed for iMessage players.
 
 ### M2 (started, paused for M1)
 - Randomized-response estimator with tests (worked example, clamping,
