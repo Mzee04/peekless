@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { loadConfig } from "./config.js";
 import { APP_NAME, VERSION } from "./pitch.js";
+import { createWebhookHandler } from "./server/webhook.js";
 import { renderHome } from "./web/page.js";
 
 // Vercel detects Hono when src/index.ts default-exports the app.
@@ -23,5 +24,9 @@ app.get("/api/health", (c) => {
     time: new Date().toISOString(),
   });
 });
+
+// Linq webhook (Standard Webhooks signed). Subscription URL pins
+// ?version=2026-02-03; the query string does not affect routing.
+app.post("/api/linq/webhook", createWebhookHandler());
 
 export default app;
