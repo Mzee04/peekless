@@ -112,12 +112,30 @@ same key returns the original response instead of sending twice.
    `signing_secret` only when the subscription is created, and creating one
    needs a public HTTPS `target_url`. So the secret comes in M1, right after the
    first deploy, from a script that saves it without printing it.
-6. **No `chat.*` events in the canonical event list.** The brief mentions "poll
-   and chat events". The canonical list has poll events but no chat events. This
-   changes nothing for Peekless.
+6. **Correction (18 Dec): chat events do exist.** The webhook guide's short list
+   has no `chat.*` events, but the OpenAPI `WebhookEventType` enum includes
+   `chat.created`, `chat.typing_indicator.started` and others, and the sandbox
+   comes with a Linq-owned `chat.created` subscription. The brief was right.
+   Still no event reports a swipe on invisible ink.
 7. **Recommended send path.** Linq recommends `POST /v3/messages` with `to` and
    no `from`, so Linq picks the line. Peekless replies into the chat the player
    opened, using `POST /v3/chats/{chatId}/messages` with the chat id from the
    webhook. Both are documented, and Linq's own example agent does the same.
 8. **Vercel Hobby cron runs once a day, ±59 minutes** (Vercel docs, checked
    today). Lazy evaluation stays the main mechanism, as the brief says.
+
+## Live account facts (M1, Fri 18 Dec 2026)
+
+- Sandbox line `+14045630924`: `line_status` ACTIVE, `line_type` iMessage.
+- Its `reputation.state` was already **NEEDS_ATTENTION** before Peekless sent
+  anything (reason codes `overall_conversation_health`, `volume_spike`,
+  `new_conversation_rate`). Linq: "Messages are still sending normally"; the
+  fix is a slower pace and conversations people reply to. Peekless is
+  inbound-first and reply-driven by design; keep test volume low.
+- Webhook subscription `eb7efacd-…` targets
+  `https://peekless.vercel.app/api/linq/webhook?version=2026-02-03` for
+  `message.received`, `message.delivered`, `message.failed`,
+  `phone_number.status_updated`, filtered to the sandbox line. A Linq-owned
+  `chat.created` subscription (sandbox welcome) also exists; leave it alone.
+- Production probe: a correctly signed `message.delivered` returned 200
+  (ignored), a forged signature returned 401, an unsigned request 401.
