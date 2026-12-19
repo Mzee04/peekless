@@ -3,7 +3,7 @@
 // /api/brain and /api/turns work offline. Nothing is sent to Linq locally
 // unless LIVE_REPLIES=true and a Linq key are set.
 import { serve } from "@hono/node-server";
-import { createApp } from "../src/app.js";
+import { createApp } from "../src/routes.js";
 import { defaultDeps } from "../src/server/deps.js";
 import { createMemorySql } from "../src/store/pglite.js";
 import { Store } from "../src/store/store.js";

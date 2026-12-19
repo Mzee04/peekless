@@ -1,3 +1,6 @@
+// Builds the Hono app (routes). Not named app.ts: Vercel's Hono preset would
+// pick that file as the entry point instead of src/index.ts.
+
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import { handleInbound } from "./game/engine.js";

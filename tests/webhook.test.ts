@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
+import { createApp } from "../src/routes.js";
 import { loadConfig } from "../src/config.js";
 import type { ChatMessageInput, SendResult } from "../src/linq/client.js";
 import type { AppDeps } from "../src/server/deps.js";
