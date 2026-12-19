@@ -38,6 +38,14 @@ export function demoConfession(simulated: number): string {
   return `Reveal time! Roll a die in private (any dice app works) and reply YES or NO.\n${DICE_RULE_LINE}\n(The ${simulated} simulated players have already answered.)`;
 }
 
+/** What one roll means. Used by the browser die roller, which never sends the roll anywhere. */
+export function rollAdvice(die: number): string {
+  if (!Number.isInteger(die) || die < 1 || die > 6) throw new RangeError(`die must be 1-6, got ${die}`);
+  if (die <= 2) return `You rolled ${die}: reply YES, whatever you did. The dice made you say it.`;
+  if (die <= 4) return `You rolled ${die}: reply NO, whatever you did. The dice made you say it.`;
+  return `You rolled ${die}: tell the truth. YES if you peeked, NO if you didn't.`;
+}
+
 export function roundOpened(code: string, minutes: number): string {
   return (
     `Round ${code} is open 🎄 Reveal is ${fmtMinutes(minutes)} after you send the gifts.\n\n` +

@@ -1,6 +1,6 @@
 import { html, raw } from "hono/html";
 import QRCode from "qrcode";
-import { resultText } from "../game/copy.js";
+import { DICE_RULE_LINE, resultText, rollAdvice } from "../game/copy.js";
 import { estimate } from "../game/estimator.js";
 import { APP_NAME, BUILDER, CHALLENGE, PITCH, VERSION } from "../pitch.js";
 
@@ -16,6 +16,7 @@ export interface PageStats {
 const REPO = "https://github.com/Mzee04/peekless";
 // The page's example result is the engine's real output for 3 YES out of 6.
 const EXAMPLE = resultText(estimate(3, 6), 6, 6).split("\n");
+const ROLL_ADVICE = [1, 2, 3, 4, 5, 6].map(rollAdvice);
 const qrCache = new Map<string, string>();
 
 export async function qrSvg(text: string): Promise<string> {
@@ -82,6 +83,11 @@ code,.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em
 .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:.35rem .8rem;cursor:pointer;font:inherit;font-size:.9rem}
 .chip:hover{border-color:var(--green)}
+.chip.pick{border-color:var(--green);background:#e3f1e8;font-weight:700}
+.roller{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:-.2rem 0 .7rem}
+.chip.roll{background:var(--green);border-color:var(--green);color:#fff;font-weight:650}
+#rolled{font-size:.92rem}
+#rolled .face{font-size:1.6rem;vertical-align:-.2rem;margin-right:.3rem}
 form.say{display:flex;gap:.5rem}
 form.say input{flex:1;padding:.7rem .9rem;border-radius:12px;border:1px solid var(--line);font:inherit}
 form.say button{background:var(--green);color:#fff}
@@ -132,6 +138,21 @@ const SCRIPT = `
   };
   document.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => send(el.getAttribute('data-say'))));
 
+  // Virtual die (v2, @duc-34 and @helenn_szn). The roll stays in this browser:
+  // it is never sent, stored or logged. Fair 1-6 by rejection sampling.
+  const ADVICE = ${JSON.stringify(ROLL_ADVICE)};
+  const rollBtn = document.getElementById('roll');
+  const rolled = document.getElementById('rolled');
+  rollBtn.addEventListener('click', () => {
+    const a = new Uint8Array(1);
+    do { crypto.getRandomValues(a); } while (a[0] >= 252);
+    const die = 1 + (a[0] % 6);
+    rolled.textContent = '';
+    const face = document.createElement('span'); face.className = 'face'; face.textContent = '⚀⚁⚂⚃⚄⚅'[die - 1];
+    rolled.appendChild(face); rolled.appendChild(document.createTextNode(ADVICE[die - 1]));
+    document.querySelectorAll('[data-say="YES"],[data-say="NO"]').forEach(el =>
+      el.classList.toggle('pick', die >= 5 || (die <= 2) === (el.getAttribute('data-say') === 'YES')));
+  });
   const f = document.getElementById('sayform');
   f.addEventListener('submit', (e) => { e.preventDefault(); const i = f.querySelector('input'); send(i.value); i.value = ''; });
   bubble('This tester runs the same game code as the iMessage number, in a separate sandbox. Tap DEMO to play a 1-minute round with 3 simulated players.', 'them');
@@ -242,6 +263,11 @@ export function renderHome(opts: { linqNumber: string | undefined; stats?: PageS
               <button class="chip" data-say="STATUS">STATUS</button>
               <button class="chip" data-say="HELP">HELP</button>
             </div>
+            <div class="roller">
+              <button class="chip roll" type="button" id="roll">🎲 Roll a die</button>
+              <span id="rolled" aria-live="polite">No die? Roll one here. The roll stays in your browser: Peekless never sees it.</span>
+            </div>
+            <p class="muted">${DICE_RULE_LINE}</p>
             <form class="say" id="sayform"><input name="t" placeholder="Type like a text, e.g. DEMO" autocomplete="off" maxlength="600" /><button class="btn" type="submit">Send</button></form>
           </div>
           <div class="card">

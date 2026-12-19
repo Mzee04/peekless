@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { resultText } from "../src/game/copy.js";
+import { resultText, rollAdvice } from "../src/game/copy.js";
 import { estimate } from "../src/game/estimator.js";
 import { createApp } from "../src/routes.js";
 import { loadConfig } from "../src/config.js";
@@ -341,6 +341,16 @@ describe("public endpoints", () => {
     expect(body).toMatch(/<b>0<\/b>real rounds finished/);
   });
 
+  it("the page's browser tester has a die roller that never sends the roll (v2)", async () => {
+    const { app } = setup();
+    const body = await (await app.request("/")).text();
+    expect(body).toContain('id="roll"');
+    expect(body).toContain("🎲 Roll a die");
+    for (let die = 1; die <= 6; die++) expect(body).toContain(JSON.stringify(rollAdvice(die)));
+    expect(body).toContain("crypto.getRandomValues");
+    // Only the two v1 calls exist: /api/brain (session id + typed text) and /api/turns.
+    expect(body.match(/fetch\(/g)).toHaveLength(2);
+  });
 
   it("the page's example result is the engine's real range-first output (v2)", async () => {
     const { app } = setup();

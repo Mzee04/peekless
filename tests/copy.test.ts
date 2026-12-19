@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DICE_RULE_LINE, demoConfession, fmtLeft, fmtMinutes, leadsWithRange, resultText, unwrapped } from "../src/game/copy.js";
-import { estimate } from "../src/game/estimator.js";
+import { DICE_RULE_LINE, demoConfession, fmtLeft, fmtMinutes, leadsWithRange, resultText, rollAdvice, unwrapped } from "../src/game/copy.js";
+import { diceAnswer, estimate } from "../src/game/estimator.js";
 
 describe("result wording", () => {
   it("small groups lead with the range; the point estimate is a secondary best guess (v2, @helenn_szn)", () => {
@@ -45,6 +45,16 @@ describe("result wording", () => {
     expect(none).not.toMatch(/\d+ of/);
   });
 
+  it("the die roller's advice matches the dice rule for every roll (v2, @duc-34)", () => {
+    for (let die = 1; die <= 6; die++) {
+      const advice = rollAdvice(die);
+      expect(advice).toMatch(new RegExp(`^You rolled ${die}: `));
+      const forced = diceAnswer(die, true) === diceAnswer(die, false);
+      if (forced) expect(advice).toContain(`reply ${diceAnswer(die, true)}, whatever you did`);
+      else expect(advice).toContain("tell the truth");
+    }
+    expect(() => rollAdvice(7)).toThrow(RangeError);
+  });
 
   it("the DEMO confession prompt carries the one-line rule; the unwrap says what's next (v2, @erin)", () => {
     expect(DICE_RULE_LINE).toBe("🎲 Dice rule: 1-2 → YES, 3-4 → NO, 5-6 → the truth. A YES might just be the dice, so it never proves you peeked.");
