@@ -5,5 +5,5 @@ export const APP_NAME = "Peekless";
 export const CHALLENGE = "Linq · One Text Away";
 export const PITCH =
   "Peekless hides each person's Christmas gift under iMessage invisible ink, then uses a dice-roll confession to tell the group roughly how many people peeked, without ever revealing who.";
-export const VERSION = "0.2.0-m2";
+export const VERSION = "1.0.0";
 export const BUILDER = "Toyyib Olamilekan";

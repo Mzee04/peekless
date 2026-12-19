@@ -64,7 +64,7 @@ h2{font-family:ui-serif,Georgia,serif;font-size:1.8rem;margin:0 0 1rem}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;counter-reset:s}
 @media (max-width:820px){.steps{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem}
-.steps .card::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--red);color:#fff;font-weight:700;margin-bottom:.5rem}
+.steps .card::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--red);color:#fff;font-weight:700;margin:0 .55rem .5rem 0}
 code,.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:#efe6d6;padding:.05rem .35rem;border-radius:6px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 @media (max-width:820px){.two{grid-template-columns:1fr}}

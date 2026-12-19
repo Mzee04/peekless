@@ -490,7 +490,10 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, activeIn: { ro
       const people = await store.getPeople(fresh.map((p) => p.person_id));
       const waiting = eligible(fresh, people).filter((p) => !p.answered_at);
       const fanout = waiting.length === 0 ? await finishRound(deps, round) : [];
-      const ack = "Locked in 🎲 Your answer can't reveal you. Results when everyone's in.";
+      const ack =
+        waiting.length === 0
+          ? "Locked in 🎲 That's everyone. Here's what the dice say:"
+          : "Locked in 🎲 Your answer can't reveal you. Results when everyone's in.";
       return { replies: [r(ack)], fanout, roundId: round.id };
     }
 

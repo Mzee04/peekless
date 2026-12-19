@@ -1,0 +1,19 @@
+# Backstop timer: Vercel Hobby cron runs only once a day, so this calls
+# /api/tick every 5 minutes (GitHub may delay scheduled runs). Rounds also
+# move forward lazily whenever anyone texts or loads the page.
+name: tick
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reveal and close due rounds
+        env:
+          TICK_SECRET: ${{ secrets.TICK_SECRET }}
+        run: |
+          curl -fsS --max-time 120 -X POST https://peekless.vercel.app/api/tick \
+            -H "Authorization: Bearer $TICK_SECRET"

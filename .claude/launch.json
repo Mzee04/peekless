@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "peekless-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "scripts/dev_server.ts"],
+      "port": 3000,
+      "env": { "LINQ_NUMBER": "+14045630924", "PORT": "3000" }
+    }
+  ]
+}
