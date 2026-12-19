@@ -24,3 +24,10 @@ reason, and log the change here.
 | 17 | **Confession closes when everyone answers, on RESULT, or after the round's duration (min 10 min, max 12 h)** | Results can't hang forever if one player goes quiet. Opted-out players aren't waited for. |
 | 18 | **Every result shows its range** | Simulation shows "about X" is off by 1–2 people in family-sized groups (docs/MATH.md). Saying so is the honest version. |
 | 19 | **Lobbies expire silently after 48 h** | Abandoned rounds don't block their host from starting a new one. |
+| 20 | **node-postgres pool + `attachDatabasePool`, not the Neon HTTP driver** | The engine runs ~10–20 small queries per text; a warm TCP connection in the same region (iad1) beats one HTTP round trip per query. Works with any Postgres. |
+| 21 | **Replies inline, fan-out after the response** | The texter's own reply is the latency people feel, so it goes before we answer Linq (10 s timeout). Gifts and notices to others go right after via `waitUntil`. |
+| 22 | **Event dedupe in Postgres, recorded before the engine runs** | A Linq redelivery to a different instance is still ignored. If the engine throws, the event is forgotten so Linq's retry gets processed. |
+| 23 | **DEMO: 1 real player + 3 simulated, 1-minute reveal** | Real rounds need 3+ players, so a lone judge couldn't finish one. Simulated players are named "Sim …", labeled in every message, answer by the same dice rule, and their rounds are counted separately from real ones. |
+| 24 | **Opt back in only with START or UNSTOP** | After STOP, a casual "hello?" shouldn't restart messages. |
+| 25 | **`/api/brain` uses a separate "web" realm** | Judges get the real engine without touching live rounds, the live number or the live counts. |
+| 26 | **Entry file is `src/index.ts`; routes live in `src/routes.ts`** | Vercel's Hono preset picks `app.*` before `index.*` and needs the entry to import `hono`. |

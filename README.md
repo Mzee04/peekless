@@ -4,9 +4,9 @@ Peekless hides each person's Christmas gift under iMessage invisible ink, then u
 
 Merry Shipmas 2026 · Main Challenge: Linq · One Text Away · Built by Toyyib Olamilekan
 
-> **Status: M2 done offline; M1 live spike still serving.** https://peekless.vercel.app is up and connected to the Linq number +14045630924, in test mode: START gets a reply, INK sends a test bubble under invisible ink (confirmed blurred on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)). The full game engine (rounds, join codes, gifts under ink, lazy reveal, dice confession, results) is built and passes 76 automated tests, but it is **not wired to the live number yet** (that is M3). There are no real users yet. This README only lists numbers that come from real runs or test output.
+> **Status: v1 live (Sat 19 Dec 2026).** Text **START** to **+14045630924** on iMessage, or **DEMO** to play a 1-minute round alone with 3 simulated players. Companion page and browser tester: **https://peekless.vercel.app**. The full game runs on the live Linq number: rounds, join codes, gifts under invisible ink (confirmed on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)), reveal, dice confession, results. No outside users yet. This README only lists numbers that come from real runs or test output.
 
-## How it works (planned for v1)
+## How it works
 
 1. **Host texts START, then NEW.** Peekless replies with a join code like `PEEK-7K2Q`.
 2. **Friends text `JOIN PEEK-7K2Q`.** The host sends each person a gift line. Each gift lands in that person's own chat, blurred under iMessage invisible ink. Swipe early if you dare.
@@ -30,13 +30,14 @@ npx tsx scripts/simulate_round.ts             # one SIMULATED round through the 
 npx tsx scripts/simulate_round.ts --accuracy  # how close the dice estimate lands, by group size
 ```
 
-Latest test run (M2, Sat 19 Dec 2026): 9 test files, 76 tests passed.
+Latest test run (v1, Sat 19 Dec 2026): 9 test files, 82 tests passed, locally and in [GitHub Actions CI](https://github.com/Mzee04/peekless/actions/workflows/ci.yml).
 
 ## Commands (text these to the Peekless number)
 
 | Who | Text | What happens |
 |---|---|---|
 | Anyone | `START` or `HELP` | Menu, or where you are in your round |
+| Anyone | `DEMO` | A 1-minute solo round with 3 simulated players (labeled as simulated) |
 | Host | `NEW` / `NEW 30m` | Opens a round (24 h by default; 2 min to 48 h) and gives an invite to forward |
 | Player | `JOIN PEEK-7K2Q Ada` | Joins with a name (`NAME Ada` changes it) |
 | Host | `GIFT Ada: look in the blue tin` | Sets a gift. Sending it again replaces it. Also `GIFT 2: …` by seat |
@@ -45,7 +46,19 @@ Latest test run (M2, Sat 19 Dec 2026): 9 test files, 76 tests passed.
 | Host | `REVEAL NOW` | Skips to the reveal |
 | Player | `YES` / `NO` | Your dice answer. The first one counts |
 | Host | `RESULT` | Closes the confession early (`RESULT ANYWAY` with under 3 answers) |
-| Anyone | `STOP` | Stops all messages. One goodbye, then silence |
+| Anyone | `STOP` | Stops all messages. One goodbye, then silence until you text `START` |
+
+## Endpoints
+
+| Path | What it does |
+|---|---|
+| `GET /` | Companion page: Text START / DEMO buttons, QR code, rules, browser tester, live counts |
+| `GET /api/health` | Status JSON: version, number, whether Linq and the database are connected |
+| `GET /api/turns` | Last 5 turns on the live number, redacted (no numbers, emails, names, gifts, codes or answers) |
+| `GET /api/stats` | Counts of real rounds and players on the live number |
+| `POST /api/brain` | `{ session_id, text }` → the replies the number would send, from the same engine, in a separate web sandbox |
+| `POST /api/tick` | Reveals and closes due rounds (needs `TICK_SECRET`; called every 5 minutes by GitHub Actions) |
+| `POST /api/linq/webhook` | Linq's signed webhook |
 
 Configuration: copy the names from `.env.example` into `.env.local` (gitignored). Never commit values.
 
