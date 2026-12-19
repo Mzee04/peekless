@@ -1,0 +1,96 @@
+import type { Estimate } from "./estimator.js";
+
+// Every message Peekless sends, in one place. Keep them crisp: a round should
+// finish each step in 2-4 messages. No gendered pronouns for players.
+
+export function fmtMinutes(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+export function fmtLeft(ms: number): string {
+  if (ms <= 60_000) return "under a minute";
+  return fmtMinutes(Math.ceil(ms / 60_000));
+}
+
+export const MENU =
+  "🎁 Peekless: the Christmas peeking game.\n" +
+  "Each gift hides under iMessage invisible ink. On reveal day, a dice confession tells the group roughly how many peeked, never who.\n\n" +
+  "• Host a round: text NEW (24h) or NEW 30m for a quick one\n" +
+  "• Got a code? Text JOIN PEEK-XXXX and your name";
+
+export const DICE_RULES =
+  "Reveal time! Roll a die in private. Don't tell anyone the result.\n" +
+  "- Rolled 1 or 2: reply YES.\n" +
+  "- Rolled 3 or 4: reply NO.\n" +
+  "- Rolled 5 or 6: reply YES if you peeked, NO if you didn't.\n" +
+  "Your answer can't reveal you. Reply YES or NO.\n" +
+  "(No die handy? Any dice app works.)";
+
+export function roundOpened(code: string, minutes: number): string {
+  return (
+    `Round ${code} is open 🎄 Reveal is ${fmtMinutes(minutes)} after you send the gifts.\n\n` +
+    `Forward the next message to your players. Then text each gift, one per message:\n` +
+    `GIFT Ada: look in the blue tin`
+  );
+}
+
+export function invite(code: string, botNumber: string | undefined): string {
+  return `Join my Peekless round 🎁 Text JOIN ${code} and your name to ${botNumber ?? "this number"}`;
+}
+
+export function joined(code: string, name: string, wrap: "ink" | "sealed", named: boolean): string {
+  const lines = [`You're in Round ${code} as ${name}.`];
+  if (wrap === "ink") lines.push("Your gift arrives wrapped in invisible ink. Peeking is allowed... but the dice will tell.");
+  else lines.push("Your phone isn't on iMessage, so there's no ink to peek through: your gift stays sealed until reveal day.");
+  if (!named) lines.push("Text NAME and your name so your host knows who you are.");
+  return lines.join("\n");
+}
+
+export function hostJoined(code: string, name: string, count: number, wrap: "ink" | "sealed"): string {
+  const note = wrap === "sealed" ? `\n(${name} isn't on iMessage, so that gift stays sealed until reveal.)` : "";
+  return `${name} joined ${code} (${count} player${count === 1 ? "" : "s"}). Send the gift: GIFT ${name}: …${note}`;
+}
+
+export function giftProgress(name: string, replaced: boolean, ready: number, total: number, missing: string[]): string {
+  const head = `${replaced ? "Replaced" : "Wrapped"} ${name}'s gift ✓ (${ready} of ${total} ready).`;
+  if (missing.length === 0) {
+    return `${head}\nEveryone has a gift 🎁 Text SEND to deliver them under invisible ink. More people can still join until then.`;
+  }
+  return `${head} Still missing: ${missing.join(", ")}.`;
+}
+
+export function teaser(minutes: number): string {
+  return `A gift for you 🎁 Don't peek before reveal day... or do. (Reveal in ${fmtMinutes(minutes)}.)`;
+}
+
+export function sealed(minutes: number): string {
+  return `Your gift is wrapped and sealed 🎁 Your phone isn't on iMessage, so there's no ink to peek through. It opens on reveal day, in ${fmtMinutes(minutes)}.`;
+}
+
+export function sentToHost(count: number, minutes: number, sealedNames: string[]): string {
+  const note = sealedNames.length ? `\nNot on iMessage, so sealed until reveal: ${sealedNames.join(", ")}.` : "";
+  return `Sent! ${count} gifts are out under invisible ink 🤫 Reveal in ${fmtMinutes(minutes)}, then I'll run the dice confession. STATUS any time, or REVEAL NOW to skip ahead.${note}`;
+}
+
+export function revealHost(code: string, count: number): string {
+  return `🎲 Reveal time for ${code}. Everyone just got the dice confession. Results when all ${count} answer, or text RESULT.`;
+}
+
+export function unwrapped(gift: string): string {
+  return `🎁 Unwrapped! Your gift: ${gift}`;
+}
+
+export function resultText(e: Estimate | null, n: number, players: number): string {
+  if (!e) {
+    return `🎲 Only ${n} answer${n === 1 ? "" : "s"} came in. That's too few for an anonymous estimate, so the dice stay silent this round. Nobody knows who peeked.`;
+  }
+  const who = n === players ? `about ${e.count} of ${n} peeked` : `about ${e.count} of the ${n} who answered peeked`;
+  let text = `🎲 The dice say ${who}. Nobody knows who. Did you?`;
+  if (e.noisy) {
+    text += `\n(${n} answers is a small group, so it's a playful hint: the dice allow anywhere from ${e.lowCount} to ${e.highCount}.)`;
+  }
+  return text;
+}
