@@ -23,9 +23,32 @@ from (peer note, real user, own test). Only real feedback is listed.
   text; server time 84–170 ms. Trace: traces/2026-12-18_m1_ink_spike.md.
   The blurred-image fallback is not needed for iMessage players.
 
-### M2 (started, paused for M1)
-- Randomized-response estimator with tests (worked example, clamping,
-  n<3, seeded 100,000-player simulation: p̂ = 0.2986 for p = 0.3).
+### M2 core game engine, offline (Sat 19 Dec 2026)
+- Command parser: START, HELP, NEW [duration], JOIN <code> [name], NAME,
+  GIFT, SEND, STATUS, REVEAL NOW, RESULT [ANYWAY], YES/NO, STOP. Linq's
+  opt-out words (STOP, CANCEL, END, QUIT, ...) are never commands.
+- Join codes like PEEK-7K2Q from an alphabet without 0/O/1/I/L.
+- Postgres store (PGlite locally, Neon planned for production). Phase changes
+  are atomic, answers are counted without storing who said what, gifts are
+  wiped after the round.
+- Round engine: lobby → gifts under invisible ink → lazy reveal (dice rules
+  plus the unwrapped gift with confetti) → result. Non-iMessage players get a
+  sealed gift. STOP sends one goodbye and then nothing.
+- Redaction for anything public: phones, emails, names, gift text, join codes
+  and confession answers.
+- Offline simulator with every line labeled SIMULATED, and an accuracy sweep
+  (docs/MATH.md).
+- Own test → change: the simulated transcript showed the host's result asking
+  "Did you?" though hosts don't play; hosts get their own wording now.
+- Own test → change: estimator output showed 5 YES of 12 still fits anywhere
+  from 0 to 12, but groups of 8+ got no caveat. Every result now carries its
+  range.
+- Tests: 76 passing (engine 17, webhook 16, commands and redaction 14,
+  estimator 10, Linq client 7, health 5, result wording 3, simulator 2,
+  consistency 2).
+  Engine time per inbound text in the simulator: median 2.1 ms, max 6.6 ms
+  (in-process Postgres, no network; seed 20261219, 18 texts).
+- Not live yet: the webhook still runs the M1 test-mode brain.
 
 ### M0 scaffold (Thu 17 Dec 2026)
 - Project skeleton: Hono app on Node/TypeScript, `GET /` placeholder page,

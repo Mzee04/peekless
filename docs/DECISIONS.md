@@ -15,3 +15,12 @@ reason, and log the change here.
 | 8 | **Ack the webhook fast; fan-out after the response with `waitUntil`, throttled, honoring `Retry-After`** | Linq's webhook timeout is 10 s, and sandbox accounts have a per-minute send limit. |
 | 9 | **No LLM in the loop** | Commands are deterministic (START, NEW, JOIN, GIFT, SEND, STATUS, REVEAL NOW, RESULT, YES, NO, HELP, STOP). The estimate is plain code. Never use CANCEL, END or QUIT as commands: Linq treats them as opt-out. |
 | 10 | **Repo-local git email is the GitHub noreply address** | Commits link to github.com/Mzee04 without exposing a personal email. |
+| 11 | **Every state change is one SQL statement** (compare-and-set phase changes; a CTE records an answer and bumps the totals together) | Works the same on PGlite and Neon's HTTP driver, which has no interactive transactions. Two webhooks racing on the same round can't both reveal it or both count an answer. |
+| 12 | **No per-person answer is ever stored** | The `players` table has `answered_at` only; the round keeps YES/NO totals. Even a database leak can't say who answered YES. Gifts are wiped when the round ends. |
+| 13 | **Explicit SEND, at least 3 players** | The brief allowed sending as soon as every joined player has a gift, but that fires after the first gift. Three is the minimum for an anonymous estimate. |
+| 14 | **A duplicate GIFT replaces the earlier one, and the host is told** | The brief said pick one. Replacing lets a host fix a typo before SEND; nothing can change after SEND. |
+| 15 | **The host sits out the confession** | The host wrote every gift, so they have nothing to peek at. They get the result with wording that doesn't ask "Did you?". |
+| 16 | **Non-iMessage players get a sealed gift: no gift text until reveal** | A plain SMS would show the gift at once, which would spoil the game. Decided from the player's own inbound `service`. |
+| 17 | **Confession closes when everyone answers, on RESULT, or after the round's duration (min 10 min, max 12 h)** | Results can't hang forever if one player goes quiet. Opted-out players aren't waited for. |
+| 18 | **Every result shows its range** | Simulation shows "about X" is off by 1–2 people in family-sized groups (docs/MATH.md). Saying so is the honest version. |
+| 19 | **Lobbies expire silently after 48 h** | Abandoned rounds don't block their host from starting a new one. |

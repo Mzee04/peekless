@@ -4,7 +4,7 @@ Peekless hides each person's Christmas gift under iMessage invisible ink, then u
 
 Merry Shipmas 2026 · Main Challenge: Linq · One Text Away · Built by Toyyib Olamilekan
 
-> **Status: M1 live spike.** https://peekless.vercel.app is up and connected to the Linq number +14045630924, in test mode: START gets a reply, INK sends a test bubble under invisible ink (confirmed blurred on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)). The game itself (rounds, gifts, dice confession) is not live yet, and there are no real users yet. This README only lists numbers that come from real runs or test output.
+> **Status: M2 done offline; M1 live spike still serving.** https://peekless.vercel.app is up and connected to the Linq number +14045630924, in test mode: START gets a reply, INK sends a test bubble under invisible ink (confirmed blurred on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)). The full game engine (rounds, join codes, gifts under ink, lazy reveal, dice confession, results) is built and passes 76 automated tests, but it is **not wired to the live number yet** (that is M3). There are no real users yet. This README only lists numbers that come from real runs or test output.
 
 ## How it works (planned for v1)
 
@@ -26,7 +26,26 @@ Honest limit: iMessage sends no "revealed" event, so Peekless can never see who 
 npm install
 npm test
 npm run dev   # http://localhost:3000 and http://localhost:3000/api/health
+npx tsx scripts/simulate_round.ts             # one SIMULATED round through the real engine
+npx tsx scripts/simulate_round.ts --accuracy  # how close the dice estimate lands, by group size
 ```
+
+Latest test run (M2, Sat 19 Dec 2026): 9 test files, 76 tests passed.
+
+## Commands (text these to the Peekless number)
+
+| Who | Text | What happens |
+|---|---|---|
+| Anyone | `START` or `HELP` | Menu, or where you are in your round |
+| Host | `NEW` / `NEW 30m` | Opens a round (24 h by default; 2 min to 48 h) and gives an invite to forward |
+| Player | `JOIN PEEK-7K2Q Ada` | Joins with a name (`NAME Ada` changes it) |
+| Host | `GIFT Ada: look in the blue tin` | Sets a gift. Sending it again replaces it. Also `GIFT 2: …` by seat |
+| Host | `SEND` | Needs 3+ players and a gift each. Each gift goes out under invisible ink |
+| Anyone | `STATUS` | Time left, who's in, how many answered |
+| Host | `REVEAL NOW` | Skips to the reveal |
+| Player | `YES` / `NO` | Your dice answer. The first one counts |
+| Host | `RESULT` | Closes the confession early (`RESULT ANYWAY` with under 3 answers) |
+| Anyone | `STOP` | Stops all messages. One goodbye, then silence |
 
 Configuration: copy the names from `.env.example` into `.env.local` (gitignored). Never commit values.
 
@@ -35,7 +54,8 @@ Configuration: copy the names from `.env.example` into `.env.local` (gitignored)
 - [docs/LINQ_NOTES.md](docs/LINQ_NOTES.md): Linq API facts checked against the live docs, and where they differ from the original brief
 - [docs/DECISIONS.md](docs/DECISIONS.md): stack and design choices
 - [CHANGELOG.md](CHANGELOG.md): every version, tied to the feedback that caused it
-- JUDGES.md, docs/MATH.md, docs/USERS.md: written as the milestones land
+- [docs/MATH.md](docs/MATH.md): the dice math, worked example, and simulation output
+- JUDGES.md, docs/USERS.md: written as the milestones land
 
 ## License
 
