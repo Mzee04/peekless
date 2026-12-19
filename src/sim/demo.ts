@@ -39,6 +39,7 @@ export interface SimResult {
   truePeekers: number; // the simulator's hidden truth, never known to the engine
   answers: { n: number; yes: number };
   estimate: Estimate | null;
+  engineMs: number[]; // wall time of each handleInbound call (engine + database, no network)
 }
 
 export async function playDemoRound(opts: { store: Store; seed: number; players?: number; peekRate?: number; start?: Date; runId?: string }): Promise<SimResult> {
@@ -52,6 +53,7 @@ export async function playDemoRound(opts: { store: Store; seed: number; players?
   const names = SAMPLE_NAMES.slice(0, players);
   names.forEach((n) => label.set(id(n), n));
   const lines: SimLine[] = [];
+  const engineMs: number[] = [];
   const minute = () => Math.round((now.getTime() - t0.getTime()) / 60_000);
   const deps = () => ({ store: opts.store, realm: "sim" as const, now, botNumber: "the Peekless number" });
 
@@ -68,7 +70,9 @@ export async function playDemoRound(opts: { store: Store; seed: number; players?
   };
   const say = async (who: string, text: string) => {
     lines.push({ minute: minute(), from: label.get(id(who)) ?? who, to: "Peekless", text });
+    const t = performance.now();
     const h = await handleInbound(deps(), { personId: id(who), chatId: `simchat_${run}_${who}`, service: "iMessage", text });
+    engineMs.push(performance.now() - t);
     show(h.replies);
     show(h.fanout);
     return h;
@@ -107,5 +111,6 @@ export async function playDemoRound(opts: { store: Store; seed: number; players?
     truePeekers: [...peeked.values()].filter(Boolean).length,
     answers: { n: names.length, yes },
     estimate: estimate(yes, names.length),
+    engineMs,
   };
 }

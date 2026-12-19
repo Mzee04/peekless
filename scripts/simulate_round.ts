@@ -31,6 +31,9 @@ async function oneRound() {
   console.log(`Players who peeked (known only to the simulator): ${r.truePeekers} of ${r.players}`);
   console.log(`YES answers: ${r.answers.yes} of ${r.answers.n}`);
   console.log(e ? `Dice estimate: about ${e.count} (95% range ${e.lowCount}–${e.highCount})` : "Dice estimate: none (too few answers)");
+  const ms = [...r.engineMs].sort((a, b) => a - b);
+  const median = ms[Math.floor(ms.length / 2)]!;
+  console.log(`Engine time per inbound text (in-process Postgres, no network): median ${median.toFixed(1)} ms, max ${ms.at(-1)!.toFixed(1)} ms over ${ms.length} texts`);
 }
 
 function accuracy() {

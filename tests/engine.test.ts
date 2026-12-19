@@ -255,7 +255,7 @@ describe("rules and edge cases", () => {
     await h.say("Ben", "NO");
     expect((await h.say("host", "RESULT")).texts[0]).toContain("RESULT ANYWAY");
     await h.say("host", "RESULT ANYWAY");
-    expect(h.lastTo("Ada")).toContain("too few for an anonymous estimate");
+    expect(h.lastTo("Ada")).toContain("not enough answers for an anonymous estimate");
     expect(h.lastTo("Ada")).not.toMatch(/about \d+ of/);
   });
 

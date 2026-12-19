@@ -85,12 +85,14 @@ export function unwrapped(gift: string): string {
 
 export function resultText(e: Estimate | null, n: number, players: number, forHost = false): string {
   if (!e) {
-    return `🎲 Only ${n} answer${n === 1 ? "" : "s"} came in. That's too few for an anonymous estimate, so the dice stay silent this round. Nobody knows who peeked.`;
+    return `🎲 Only ${n} answer${n === 1 ? "" : "s"} came in: not enough answers for an anonymous estimate, so there's no number this round. Nobody knows who peeked.`;
   }
   const who = n === players ? `about ${e.count} of ${n} peeked` : `about ${e.count} of the ${n} who answered peeked`;
   let text = `🎲 The dice say ${who}. Nobody knows who.${forHost ? "" : " Did you?"}`;
   if (e.noisy) {
     text += `\n(${n} answers is a small group, so it's a playful hint: the dice allow anywhere from ${e.lowCount} to ${e.highCount}.)`;
+  } else {
+    text += `\n(The dice add noise on purpose: anywhere from ${e.lowCount} to ${e.highCount} fits these answers.)`;
   }
   return text;
 }
