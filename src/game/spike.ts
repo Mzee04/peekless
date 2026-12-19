@@ -1,16 +1,9 @@
 import { CONFETTI, INVISIBLE_INK, type ChatMessageInput } from "../linq/client.js";
+import { isOptOut } from "./commands.js";
 
 // M1 spike brain: proves the live thread works (START gets a reply) and that
 // invisible ink and confetti render on a real iPhone. The full game engine
 // replaces this in M3. Replies are honest about being a test.
-
-// Linq blocks further sends after these exact words; we also treat any casing
-// as opt-out and stay silent (docs: Best Practices → opt-out).
-const OPT_OUT = /^(stop|unsubscribe|optout|opt[\s-]?out|cancel|end|quit)[.!]*$/i;
-
-export function isOptOut(text: string): boolean {
-  return OPT_OUT.test(text.trim());
-}
 
 export function spikeReplies(text: string, service: string): Omit<ChatMessageInput, "idempotencyKey">[] {
   const t = text.trim();
