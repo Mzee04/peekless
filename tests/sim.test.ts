@@ -11,7 +11,7 @@ describe("simulated demo round", () => {
     expect(r.answers.n).toBe(5);
     expect(r.lines.filter((l) => l.effect === "bubble/invisible")).toHaveLength(5);
     expect(r.lines.filter((l) => l.effect === "screen/confetti")).toHaveLength(5);
-    expect(r.lines.at(-1)!.text).toMatch(/The dice say about \d of 5 peeked/);
+    expect(r.lines.at(-1)!.text).toMatch(/The dice say anywhere from \d to 5 of 5 peeked[\s\S]*Best guess: about \d\./);
     const { rows } = await sql.query<{ realm: string }>("select distinct realm from rounds union select distinct realm from people");
     expect(rows.map((x) => x.realm)).toEqual(["sim"]);
   });

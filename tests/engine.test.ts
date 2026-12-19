@@ -130,11 +130,11 @@ describe("happy path: host + 4 players, 24h round", () => {
     await h.say("Ben", "no");
     await h.say("Chi", "Y");
     const last = await h.say("Dee", "NO");
-    // k=2, n=4 → p̂ = 3·(2/4) − 1 = 0.5 → "about 2 of 4"
+    // k=2, n=4 → p̂ = 3·(2/4) − 1 = 0.5 → best guess "about 2"; 4 answers lead with the range.
     for (const who of ps) {
-      expect(h.lastTo(who)).toContain("The dice say about 2 of 4 peeked. Nobody knows who. Did you?");
+      expect(h.lastTo(who)).toContain("The dice say anywhere from 0 to 4 of 4 peeked. Nobody knows who. Did you?\n(Best guess: about 2.");
     }
-    expect(h.lastTo("host")).toContain("The dice say about 2 of 4 peeked. Nobody knows who.");
+    expect(h.lastTo("host")).toContain("The dice say anywhere from 0 to 4 of 4 peeked. Nobody knows who.\n(Best guess: about 2.");
     expect(h.lastTo("host")).not.toContain("Did you?"); // the host didn't play
     // Dee's own result goes out with Dee's reply; the other 4 fan out.
     expect(last.replies.map((o) => o.kind)).toEqual(["reply", "result"]);
@@ -201,7 +201,7 @@ describe("rules and edge cases", () => {
     await h.say("Ben", "NO");
     await h.say("Chi", "NO");
     // 4 got gifts, Dee opted out, 3 answered: k=1, n=3 → p̂ = 0
-    expect(h.lastTo("host")).toContain("about 0 of the 3 who answered peeked");
+    expect(h.lastTo("host")).toContain("anywhere from 0 to 3 of the 3 who answered peeked");
     expect(h.to("Dee").length).toBe(before);
   });
 
@@ -273,7 +273,7 @@ describe("rules and edge cases", () => {
     expect(await h.advance(12 * 60 - 1)).toHaveLength(0);
     const closing = await h.advance(1);
     expect(closing.filter((o) => o.kind === "result")).toHaveLength(5);
-    expect(h.lastTo("Ada")).toContain("about 0 of the 3 who answered peeked");
+    expect(h.lastTo("Ada")).toContain("anywhere from 0 to 3 of the 3 who answered peeked");
   });
 
   it("SEND needs at least 3 players and a gift for each", async () => {
@@ -355,7 +355,7 @@ describe("solo DEMO round", () => {
     await h.advance(1);
     expect(h.lastTo("solo")).toContain("Unwrapped!");
     const done = await h.say("solo", "YES");
-    expect(done.texts.at(-1)).toMatch(/about \d of 4 peeked[\s\S]*3 of the 4 players were simulated/);
+    expect(done.texts.at(-1)).toMatch(/^🎲 The dice say anywhere from \d to 4 of 4 peeked\.[\s\S]*Best guess: about \d\.[\s\S]*3 of the 4 players were simulated/);
     const { rows } = await sql.query<{ yes_count: number; no_count: number }>("select yes_count, no_count from rounds");
     expect(rows[0]!.yes_count + rows[0]!.no_count).toBe(4);
   });

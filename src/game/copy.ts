@@ -83,16 +83,26 @@ export function unwrapped(gift: string): string {
   return `🎁 Unwrapped! Your gift: ${gift}`;
 }
 
+/** Groups up to this size always lead the result with the range (v2, @helenn_szn). */
+export const RANGE_FIRST_MAX = 6;
+
+/** Lead with the range when the group is small or the range covers half the group or more. */
+export function leadsWithRange(e: Estimate): boolean {
+  return e.n <= RANGE_FIRST_MAX || 2 * (e.highCount - e.lowCount) >= e.n;
+}
+
 export function resultText(e: Estimate | null, n: number, players: number, forHost = false): string {
   if (!e) {
     return `🎲 Only ${n} answer${n === 1 ? "" : "s"} came in: not enough answers for an anonymous estimate, so there's no number this round. Nobody knows who peeked.`;
   }
-  const who = n === players ? `about ${e.count} of ${n} peeked` : `about ${e.count} of the ${n} who answered peeked`;
-  let text = `🎲 The dice say ${who}. Nobody knows who.${forHost ? "" : " Did you?"}`;
-  if (e.noisy) {
-    text += `\n(${n} answers is a small group, so it's a playful hint: the dice allow anywhere from ${e.lowCount} to ${e.highCount}.)`;
-  } else {
-    text += `\n(The dice add noise on purpose: anywhere from ${e.lowCount} to ${e.highCount} fits these answers.)`;
+  const ofWhom = n === players ? `of ${n}` : `of the ${n} who answered`;
+  const nobody = `Nobody knows who.${forHost ? "" : " Did you?"}`;
+  if (leadsWithRange(e)) {
+    // The range is the honest headline; the point estimate is a secondary best guess.
+    const why = e.noisy
+      ? `With ${n} answers it's a playful hint, not a verdict: the dice add noise on purpose.`
+      : "The dice add noise on purpose, so the range is the honest answer.";
+    return `🎲 The dice say anywhere from ${e.lowCount} to ${e.highCount} ${ofWhom} peeked. ${nobody}\n(Best guess: about ${e.count}. ${why})`;
   }
-  return text;
+  return `🎲 The dice say about ${e.count} ${ofWhom} peeked. ${nobody}\n(The dice add noise on purpose: anywhere from ${e.lowCount} to ${e.highCount} fits these answers.)`;
 }

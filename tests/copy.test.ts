@@ -1,23 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { fmtLeft, fmtMinutes, resultText } from "../src/game/copy.js";
+import { fmtLeft, fmtMinutes, leadsWithRange, resultText } from "../src/game/copy.js";
 import { estimate } from "../src/game/estimator.js";
 
 describe("result wording", () => {
-  it("matches the brief's wording and adds the range", () => {
+  it("small groups lead with the range; the point estimate is a secondary best guess (v2, @helenn_szn)", () => {
     expect(resultText(estimate(3, 6), 6, 6)).toBe(
-      "🎲 The dice say about 3 of 6 peeked. Nobody knows who. Did you?\n(6 answers is a small group, so it's a playful hint: the dice allow anywhere from 0 to 6.)",
+      "🎲 The dice say anywhere from 0 to 6 of 6 peeked. Nobody knows who. Did you?\n(Best guess: about 3. With 6 answers it's a playful hint, not a verdict: the dice add noise on purpose.)",
     );
+    // The review's case: 4 of 4 said YES. v1 led with "about 4 of 4 peeked".
+    const allYes = resultText(estimate(4, 4), 4, 4);
+    expect(allYes).toMatch(/^🎲 The dice say anywhere from 0 to 4 of 4 peeked\./);
+    expect(allYes).not.toContain("about 4 of 4");
+    expect(allYes).toContain("Best guess: about 4.");
+    for (let n = 3; n <= 6; n++) {
+      for (let k = 0; k <= n; k++) expect(leadsWithRange(estimate(k, n)!)).toBe(true);
+    }
+  });
+
+  it("bigger groups lead with the range while it still covers half the group", () => {
     expect(resultText(estimate(5, 12), 12, 12)).toBe(
-      "🎲 The dice say about 3 of 12 peeked. Nobody knows who. Did you?\n(The dice add noise on purpose: anywhere from 0 to 12 fits these answers.)",
+      "🎲 The dice say anywhere from 0 to 12 of 12 peeked. Nobody knows who. Did you?\n(Best guess: about 3. The dice add noise on purpose, so the range is the honest answer.)",
+    );
+    expect(leadsWithRange(estimate(20, 40)!)).toBe(true);
+  });
+
+  it("only a narrow range leads with the point estimate", () => {
+    const e = estimate(150, 300)!;
+    expect(leadsWithRange(e)).toBe(false);
+    expect(resultText(e, 300, 300)).toBe(
+      `🎲 The dice say about 150 of 300 peeked. Nobody knows who. Did you?\n(The dice add noise on purpose: anywhere from ${e.lowCount} to ${e.highCount} fits these answers.)`,
+    );
+  });
+
+  it("the host's copy drops the question", () => {
+    expect(resultText(estimate(2, 4), 4, 4, true)).toBe(
+      "🎲 The dice say anywhere from 0 to 4 of 4 peeked. Nobody knows who.\n(Best guess: about 2. With 4 answers it's a playful hint, not a verdict: the dice add noise on purpose.)",
     );
   });
 
   it("says who answered when some didn't, and gives no number under 3 answers", () => {
-    expect(resultText(estimate(1, 3), 3, 5)).toContain("about 0 of the 3 who answered peeked");
+    expect(resultText(estimate(1, 3), 3, 5)).toContain("anywhere from 0 to 3 of the 3 who answered peeked");
     const none = resultText(estimate(1, 2), 2, 5);
     expect(none).toContain("not enough answers for an anonymous estimate");
     expect(none).not.toMatch(/\d+ of/);
   });
+
+
 
   it("formats durations", () => {
     expect(fmtMinutes(10)).toBe("10 min");

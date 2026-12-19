@@ -1,5 +1,7 @@
 import { html, raw } from "hono/html";
 import QRCode from "qrcode";
+import { resultText } from "../game/copy.js";
+import { estimate } from "../game/estimator.js";
 import { APP_NAME, BUILDER, CHALLENGE, PITCH, VERSION } from "../pitch.js";
 
 export interface PageStats {
@@ -12,6 +14,8 @@ export interface PageStats {
 }
 
 const REPO = "https://github.com/Mzee04/peekless";
+// The page's example result is the engine's real output for 3 YES out of 6.
+const EXAMPLE = resultText(estimate(3, 6), 6, 6).split("\n");
 const qrCache = new Map<string, string>();
 
 export async function qrSvg(text: string): Promise<string> {
@@ -127,6 +131,7 @@ const SCRIPT = `
     busy = false;
   };
   document.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => send(el.getAttribute('data-say'))));
+
   const f = document.getElementById('sayform');
   f.addEventListener('submit', (e) => { e.preventDefault(); const i = f.querySelector('input'); send(i.value); i.value = ''; });
   bubble('This tester runs the same game code as the iMessage number, in a separate sandbox. Tap DEMO to play a 1-minute round with 3 simulated players.', 'them');
@@ -189,7 +194,7 @@ export function renderHome(opts: { linqNumber: string | undefined; stats?: PageS
           <div class="b them">A gift for you 🎁 Don't peek before reveal day... or do.</div>
           <div class="b them ink" title="Invisible ink: tap to peek"><span class="t">🎁 Look in the blue tin on top of the fridge</span></div>
           <div class="hint">Invisible ink. Tap to peek (we'll never know).</div>
-          <div class="b them">🎲 The dice say about 2 of 6 peeked. Nobody knows who. Did you?</div>
+          <div class="b them">${EXAMPLE.join("\n")}</div>
         </div>
       </header>
 
@@ -198,7 +203,7 @@ export function renderHome(opts: { linqNumber: string | undefined; stats?: PageS
         <div class="steps">
           <div class="card"><b>Host texts NEW.</b><br />Peekless replies with a join code like <span class="cmd">PEEK-7K2Q</span> and an invite to forward.</div>
           <div class="card"><b>Friends text JOIN.</b><br />The host texts each gift, then <span class="cmd">SEND</span>. Every gift lands in that person's own chat under iMessage invisible ink. Swipe early if you dare.</div>
-          <div class="card"><b>Reveal day: dice confession.</b><br />Everyone rolls a die in private and replies YES or NO. The group gets one line: "about 2 of 6 peeked". Nobody learns who.</div>
+          <div class="card"><b>Reveal day: dice confession.</b><br />Everyone rolls a die in private and replies YES or NO. The group gets a range and a best guess of how many peeked. Nobody learns who.</div>
         </div>
         <p class="muted">Rounds last 24 hours by default (<span class="cmd">NEW 30m</span> for a quick one). Alone? Text <span class="cmd">DEMO</span> for a 1-minute round with 3 simulated players.</p>
       </section>
@@ -213,7 +218,8 @@ export function renderHome(opts: { linqNumber: string | undefined; stats?: PageS
               <li>Rolled 3 or 4: reply <b>NO</b>.</li>
               <li>Rolled 5 or 6: reply <b>YES</b> if you peeked, <b>NO</b> if you didn't.</li>
             </ul>
-            <p class="result">"The dice say about 2 of 6 peeked. Nobody knows who."</p>
+            <p class="result">"${EXAMPLE[0]}"</p>
+            <p class="muted">${EXAMPLE[1]}</p>
           </div>
           <div class="card">
             <b>Why the dice protect you</b>

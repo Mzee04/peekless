@@ -1,5 +1,7 @@
 import type { Hono } from "hono";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { resultText } from "../src/game/copy.js";
+import { estimate } from "../src/game/estimator.js";
 import { createApp } from "../src/routes.js";
 import { loadConfig } from "../src/config.js";
 import type { ChatMessageInput, SendResult } from "../src/linq/client.js";
@@ -183,7 +185,7 @@ describe("webhook event handling", () => {
     expect(after[1]!.effect).toEqual({ type: "screen", name: "confetti" });
     await post(app, received("NO"));
     const last = sent.at(-1)!.input.text!;
-    expect(last).toMatch(/The dice say about \d of 4 peeked\./);
+    expect(last).toMatch(/The dice say anywhere from \d to 4 of 4 peeked\./);
     expect(last).toContain("3 of the 4 players were simulated");
   });
 
@@ -337,6 +339,14 @@ describe("public endpoints", () => {
     expect(body).toContain("<svg");
     expect(body).toMatch(/<b>1<\/b>solo DEMO rounds/);
     expect(body).toMatch(/<b>0<\/b>real rounds finished/);
+  });
+
+
+  it("the page's example result is the engine's real range-first output (v2)", async () => {
+    const { app } = setup();
+    const body = await (await app.request("/")).text();
+    expect(body).toContain(resultText(estimate(3, 6), 6, 6).split("\n")[0]!);
+    expect(body).not.toContain("about 2 of 6");
   });
 
   it("/api/health reports the database", async () => {
