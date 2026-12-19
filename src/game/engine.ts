@@ -89,9 +89,13 @@ interface Draft {
 
 const minutes = (n: number) => n * 60_000;
 
+// Names Peekless makes up itself aren't personal, and redacting "You" would
+// turn every "you" in a message into [name].
+const PLACEHOLDER_NAME = /^(You|Sim .+|Player \d+( \d+)?)$/;
+
 function sensitiveOf(players: Player[]): Sensitive {
   return {
-    names: players.map((p) => p.name),
+    names: players.map((p) => p.name).filter((n) => !PLACEHOLDER_NAME.test(n)),
     gifts: players.map((p) => p.gift).filter((g): g is string => !!g),
   };
 }

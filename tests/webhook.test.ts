@@ -288,6 +288,9 @@ describe("public endpoints", () => {
     const json = (await res.json()) as { turns: { direction: string; text: string }[] };
     expect(json.turns.map((t) => t.direction)).toEqual(["in", "out", "out", "in", "out", "out"]);
     expect(json.turns[2]!.text).toBe("[gift under invisible ink]");
+    // The demo player's placeholder name "You" must not turn every "you" into [name].
+    expect(json.turns[1]!.text).toContain("Demo round: you + 3 simulated players (Sim Ada, Sim Ben, Sim Chidi)");
+    expect(json.turns[1]!.text).toContain("Peek if you dare");
     expect(JSON.stringify(json)).not.toContain(HANDLE);
   });
 

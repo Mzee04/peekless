@@ -4,6 +4,20 @@ Every shipped version of Peekless, and the feedback that caused each change.
 Format per entry: **feedback → change**, with who or what the feedback came
 from (peer note, real user, own test). Only real feedback is listed.
 
+## v1.0.1 (Sat 19 Dec 2026)
+
+- **Live check on a real iPhone (17:53 UTC):** Toyyib texted DEMO, REVEAL
+  and an answer to +14045630924 and got the whole round: intro, gift under
+  the invisible-ink effect, dice rules, unwrapped gift with confetti, and the
+  result. Peekless replied 171–352 ms after each text (median 234 ms, 6
+  messages). The background wake-up ran on time at reveal + 1.5 s. Trace:
+  traces/2026-12-19_v1_demo_iphone.md.
+- Own test → change (that trace): the demo player's placeholder name "You"
+  made the redactor log every "you" as "[name]". Names Peekless makes up
+  (You, Sim …, Player N) are no longer redacted; real names still are.
+- `GET /api/trace` (secret-protected) and `scripts/export_trace.ts` write
+  redacted traces from the live database.
+
 ## v1.0.0 (Sat 19 Dec 2026): the game goes live
 
 Live at https://peekless.vercel.app on +14045630924. Source: https://github.com/Mzee04/peekless

@@ -4,7 +4,7 @@ Peekless hides each person's Christmas gift under iMessage invisible ink, then u
 
 Merry Shipmas 2026 · Main Challenge: Linq · One Text Away · Built by Toyyib Olamilekan
 
-> **Status: v1 live (Sat 19 Dec 2026).** Text **START** to **+14045630924** on iMessage, or **DEMO** to play a 1-minute round alone with 3 simulated players. Companion page and browser tester: **https://peekless.vercel.app**. The full game runs on the live Linq number: rounds, join codes, gifts under invisible ink (confirmed on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)), reveal, dice confession, results. No outside users yet. This README only lists numbers that come from real runs or test output.
+> **Status: v1 live (Sat 19 Dec 2026).** Text **START** to **+14045630924** on iMessage, or **DEMO** to play a 1-minute round alone with 3 simulated players. Companion page and browser tester: **https://peekless.vercel.app**. The full game runs on the live Linq number: rounds, join codes, gifts under invisible ink (confirmed on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)), reveal, dice confession, results. Checked end to end on a real iPhone at 17:53 UTC: replies landed 171–352 ms after each text ([trace](traces/2026-12-19_v1_demo_iphone.md)). No outside users yet. This README only lists numbers that come from real runs or test output.
 
 ## How it works
 
@@ -30,7 +30,7 @@ npx tsx scripts/simulate_round.ts             # one SIMULATED round through the 
 npx tsx scripts/simulate_round.ts --accuracy  # how close the dice estimate lands, by group size
 ```
 
-Latest test run (v1, Sat 19 Dec 2026): 9 test files, 82 tests passed, locally and in [GitHub Actions CI](https://github.com/Mzee04/peekless/actions/workflows/ci.yml).
+Latest test run (v1.0.1, Sat 19 Dec 2026): 9 test files, 83 tests passed, locally and in [GitHub Actions CI](https://github.com/Mzee04/peekless/actions/workflows/ci.yml).
 
 ## Commands (text these to the Peekless number)
 
