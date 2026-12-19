@@ -31,3 +31,6 @@ reason, and log the change here.
 | 24 | **Opt back in only with START or UNSTOP** | After STOP, a casual "hello?" shouldn't restart messages. |
 | 25 | **`/api/brain` uses a separate "web" realm** | Judges get the real engine without touching live rounds, the live number or the live counts. |
 | 26 | **Entry file is `src/index.ts`; routes live in `src/routes.ts`** | Vercel's Hono preset picks `app.*` before `index.*` and needs the entry to import `hono`. |
+| 27 | **Small-group results lead with the range** (v2, peer review @helenn_szn) | With 6 or fewer answers the 95% range is always 0 to n, so "about 4 of 4" reads like a verdict when it's a hint. Lead with the range when n ≤ 6 or the range covers half the group or more; the best guess comes second. |
+| 28 | **The browser die is client-side only** (v2, peer reviews @duc-34, @helenn_szn) | The roll is the private part of the confession. Rolling in page JavaScript with `crypto.getRandomValues` keeps it off the server, out of logs and out of `/api/turns`; a test checks the page makes no new network calls. |
+| 29 | **v2 copy changes add no messages** (v2, peer review @erin) | The rule line and the "Next:" hint ride on messages that were already sent, so the Linq flow (order, effects, idempotency keys, send count) stays exactly as tested on the iPhone. |

@@ -4,13 +4,13 @@ Peekless hides each person's Christmas gift under iMessage invisible ink, then u
 
 Merry Shipmas 2026 · Main Challenge: Linq · One Text Away · Built by Toyyib Olamilekan
 
-> **Status: v1 live (Sat 19 Dec 2026).** Text **START** to **+14045630924** on iMessage, or **DEMO** to play a 1-minute round alone with 3 simulated players. Companion page and browser tester: **https://peekless.vercel.app**. The full game runs on the live Linq number: rounds, join codes, gifts under invisible ink (confirmed on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)), reveal, dice confession, results. Checked end to end on a real iPhone at 17:53 UTC: replies landed 171–352 ms after each text ([trace](traces/2026-12-19_v1_demo_iphone.md)). No outside users yet. This README only lists numbers that come from real runs or test output.
+> **Status: v2 live (Sat 19 Dec 2026)**, with changes from three Merry Shipmas peer reviews ([CHANGELOG](CHANGELOG.md#v200-sat-19-dec-2026-changes-from-merry-shipmas-peer-reviews)). Text **START** to **+14045630924** on iMessage, or **DEMO** to play a 1-minute round alone with 3 simulated players. Companion page and browser tester: **https://peekless.vercel.app**. The full game runs on the live Linq number: rounds, join codes, gifts under invisible ink (confirmed on a real iPhone, see [traces/](traces/2026-12-18_m1_ink_spike.md)), reveal, dice confession, results. Checked end to end on a real iPhone at 17:53 UTC: replies landed 171–352 ms after each text ([trace](traces/2026-12-19_v1_demo_iphone.md)). No outside users yet. This README only lists numbers that come from real runs or test output.
 
 ## How it works
 
 1. **Host texts START, then NEW.** Peekless replies with a join code like `PEEK-7K2Q`.
 2. **Friends text `JOIN PEEK-7K2Q`.** The host sends each person a gift line. Each gift lands in that person's own chat, blurred under iMessage invisible ink. Swipe early if you dare.
-3. **Reveal day: the dice confession.** Each player privately rolls a die and replies YES or NO by a fixed rule. The group gets one line back, like "about 2 of 6 peeked". Nobody learns who.
+3. **Reveal day: the dice confession.** Each player privately rolls a die and replies YES or NO by a fixed rule. The group gets one line back with a range and a best guess, like "anywhere from 0 to 6 of 6 peeked (best guess: about 3)". Nobody learns who.
 
 The dice rule (randomized response): roll 1–2 → reply YES, roll 3–4 → reply NO, roll 5–6 → answer truthfully. A YES can always be a forced roll, so a YES never proves you peeked.
 
@@ -30,7 +30,7 @@ npx tsx scripts/simulate_round.ts             # one SIMULATED round through the 
 npx tsx scripts/simulate_round.ts --accuracy  # how close the dice estimate lands, by group size
 ```
 
-Latest test run (v1.0.1, Sat 19 Dec 2026): 9 test files, 83 tests passed, locally and in [GitHub Actions CI](https://github.com/Mzee04/peekless/actions/workflows/ci.yml).
+Latest test run (v2.0.0, Sat 19 Dec 2026): 9 test files, 91 tests passed, locally and in [GitHub Actions CI](https://github.com/Mzee04/peekless/actions/workflows/ci.yml).
 
 ## Commands (text these to the Peekless number)
 

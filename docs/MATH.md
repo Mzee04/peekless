@@ -37,7 +37,10 @@ and k the number of YES answers.
 
 - P(YES) = 1/3 + p/3, so p = 3·P(YES) − 1.
 - **Estimate: p̂ = 3·(k/n) − 1**, clamped to [0, 1] for display.
-- Shown as **"about round(p̂·n) of n peeked"**.
+- Best guess: **"about round(p̂·n) of n peeked"**. Since v2 (peer review,
+  @helenn_szn) the result **leads with the range** when n ≤ 6 or the range
+  covers half the group or more, and gives the best guess second. Only a narrow
+  range (a big group) leads with the best guess.
 - Uncertainty: with q = 1/3 + p̂/3, Var(k/n) = q(1 − q)/n, so
   **Var(p̂) = 9·q(1 − q)/n**. The range shown is p̂ ± 1.96·√Var(p̂), clamped to
   [0, 1] and turned into a head count (floor of the low end, ceiling of the high end).
@@ -55,8 +58,10 @@ n = 6 players; suppose 2 really peeked (p = 1/3). Expected YES count =
 
 The message players get (exact output, `tests/copy.test.ts`):
 
-> 🎲 The dice say about 3 of 6 peeked. Nobody knows who. Did you?
-> (6 answers is a small group, so it's a playful hint: the dice allow anywhere from 0 to 6.)
+> 🎲 The dice say anywhere from 0 to 6 of 6 peeked. Nobody knows who. Did you?
+> (Best guess: about 3. With 6 answers it's a playful hint, not a verdict: the dice add noise on purpose.)
+
+(v1 said "about 3 of 6 peeked" first and the range second.)
 
 ## Edge checks (test output)
 
@@ -109,7 +114,9 @@ npx tsx scripts/simulate_round.ts --seed 20261219 --players 5
 ```
 
 In that run, 1 of 5 simulated players peeked, 1 said YES, and the result was
-"about 0 of 5 peeked" with a range of 0–5.
+a range of 0–5 with a best guess of 0. Since v2 the message reads "🎲 The dice
+say anywhere from 0 to 5 of 5 peeked. … (Best guess: about 0. …)" (rerun
+Sat 19 Dec 2026, same seed, same answers).
 
 ## Not in v1
 
