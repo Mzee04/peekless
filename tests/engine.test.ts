@@ -131,9 +131,11 @@ describe("happy path: host + 4 players, 24h round", () => {
     await h.say("Chi", "Y");
     const last = await h.say("Dee", "NO");
     // k=2, n=4 → p̂ = 3·(2/4) − 1 = 0.5 → "about 2 of 4"
-    for (const who of [...ps, "host"]) {
-      expect(h.lastTo(who)).toContain("The dice say about 2 of 4 peeked. Nobody knows who.");
+    for (const who of ps) {
+      expect(h.lastTo(who)).toContain("The dice say about 2 of 4 peeked. Nobody knows who. Did you?");
     }
+    expect(h.lastTo("host")).toContain("The dice say about 2 of 4 peeked. Nobody knows who.");
+    expect(h.lastTo("host")).not.toContain("Did you?"); // the host didn't play
     expect(last.fanout.filter((o) => o.kind === "result")).toHaveLength(5);
 
     // Gifts are wiped once the round is done; only totals remain.

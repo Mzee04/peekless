@@ -158,14 +158,13 @@ async function finishRound(deps: EngineDeps, round: Round): Promise<Outgoing[]> 
   const e = estimate(k, n);
   const { host, people } = await peopleFor(store, round, players);
   const total = done.player_count ?? players.length;
-  const text = copy.resultText(e, n, total);
   const drafts: Draft[] = [];
   for (const p of eligible(players, people)) {
     const to = people.get(p.person_id);
-    if (to) drafts.push({ to, text: `${text}\nText NEW to host your own round.`, kind: "result", role: "player", key: `${round.id}:result:${p.person_id}` });
+    if (to) drafts.push({ to, text: `${copy.resultText(e, n, total)}\nText NEW to host your own round.`, kind: "result", role: "player", key: `${round.id}:result:${p.person_id}` });
   }
   if (host) {
-    drafts.push({ to: host, text: `${text}\nRound ${round.code} is closed. Text NEW to host another.`, kind: "result", role: "host", key: `${round.id}:result-host` });
+    drafts.push({ to: host, text: `${copy.resultText(e, n, total, true)}\nRound ${round.code} is closed. Text NEW to host another.`, kind: "result", role: "host", key: `${round.id}:result-host` });
   }
   return finish(drafts, sensitiveOf(players), `${round.id}:result`);
 }
