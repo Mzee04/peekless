@@ -260,6 +260,14 @@ export class Store {
     };
   }
 
+  async turnsBetween(realm: Realm, since: Date, until: Date, limit = 500) {
+    const { rows } = await this.sql.query<{ at: Date; direction: string; role: string; text: string; latency_ms: number | null }>(
+      `select at, direction, role, text, latency_ms from turns where realm = $1 and at >= $2 and at <= $3 order by id limit $4`,
+      [realm, since, until, limit],
+    );
+    return rows;
+  }
+
   async recentTurns(realm: Realm, limit: number) {
     const { rows } = await this.sql.query<{ at: Date; direction: string; role: string; text: string; latency_ms: number | null }>(
       `select at, direction, role, text, latency_ms from turns where realm = $1 order by id desc limit $2`,

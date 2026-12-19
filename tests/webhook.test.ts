@@ -279,6 +279,18 @@ describe("public endpoints", () => {
     expect(everything).not.toMatch(/"(YES|NO)"/);
   });
 
+  it("/api/trace needs the secret and returns redacted turns in a window", async () => {
+    const { app } = setup();
+    await post(app, received("DEMO"));
+    await post(app, received("REVEAL"));
+    expect((await app.request("/api/trace?since=2025-01-01T00:00:00Z")).status).toBe(401);
+    const res = await app.request(`/api/trace?since=2025-01-01T00:00:00Z&until=${new Date((NOW_S + 5) * 1000).toISOString()}`, { headers: { authorization: "Bearer tick-secret" } });
+    const json = (await res.json()) as { turns: { direction: string; text: string }[] };
+    expect(json.turns.map((t) => t.direction)).toEqual(["in", "out", "out", "in", "out", "out"]);
+    expect(json.turns[2]!.text).toBe("[gift under invisible ink]");
+    expect(JSON.stringify(json)).not.toContain(HANDLE);
+  });
+
   it("/api/tick needs the secret, then reveals due rounds", async () => {
     const { app, sent, clock } = setup();
     await post(app, received("DEMO"));

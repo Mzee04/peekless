@@ -83,6 +83,25 @@ export function createApp(deps: AppDeps) {
     });
   });
 
+  // Redacted turns in a time window, for committed run traces (scripts/export_trace.ts).
+  // Same redacted text as /api/turns, behind TICK_SECRET so the full history isn't public.
+  app.get("/api/trace", async (c) => {
+    c.header("cache-control", "no-store");
+    const config = deps.config();
+    const token = c.req.header("authorization")?.replace(/^Bearer\s+/i, "");
+    if (!sameSecret(token, config.tickSecret)) return c.json({ ok: false, error: "unauthorized" }, 401);
+    const since = new Date(c.req.query("since") ?? "");
+    const until = new Date(c.req.query("until") ?? deps.now().toISOString());
+    if (Number.isNaN(since.getTime()) || Number.isNaN(until.getTime())) return c.json({ ok: false, error: "since and until must be ISO times" }, 400);
+    const store = await storeOrNull();
+    if (!store) return c.json({ ok: false, error: "no_database" }, 503);
+    const rows = await store.turnsBetween("live", since, until);
+    return c.json({
+      ok: true,
+      turns: rows.map((t) => ({ at: new Date(t.at).toISOString(), direction: t.direction, role: t.role, text: t.text, latency_ms: t.latency_ms })),
+    });
+  });
+
   // Aggregates only: counts of real rounds on the live number.
   app.get("/api/stats", async (c) => {
     c.header("cache-control", "no-store");
