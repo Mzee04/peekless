@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Sql } from "./sql.js";
 
-export type Realm = "live" | "sim";
+export type Realm = "live" | "sim" | "web";
+export type RoundKind = "normal" | "demo";
 export type Phase = "lobby" | "wrapped" | "confession" | "done" | "expired";
 export type Wrap = "ink" | "sealed";
 
@@ -17,6 +18,7 @@ export interface Round {
   id: string;
   code: string;
   realm: Realm;
+  kind: RoundKind;
   host_id: string;
   phase: Phase;
   duration_minutes: number;
@@ -63,14 +65,14 @@ export class Store {
     await this.sql.query(`delete from events where event_id = $1`, [eventId]);
   }
 
-  async upsertPerson(p: { id: string; realm: Realm; chatId: string; service: string; now: Date; optedOut: boolean }): Promise<Person> {
+  async upsertPerson(p: { id: string; realm: Realm; chatId: string; service: string; now: Date; optedOut: boolean | undefined }): Promise<Person> {
     const { rows } = await this.sql.query<Person>(
       `insert into people (id, realm, chat_id, service, opted_out, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $6)
+       values ($1, $2, $3, $4, coalesce($5::boolean, false), $6, $6)
        on conflict (id) do update set chat_id = excluded.chat_id, service = excluded.service,
-         opted_out = excluded.opted_out, updated_at = excluded.updated_at
+         opted_out = coalesce($5::boolean, people.opted_out), updated_at = excluded.updated_at
        returning id, realm, chat_id, service, opted_out`,
-      [p.id, p.realm, p.chatId, p.service, p.optedOut, p.now],
+      [p.id, p.realm, p.chatId, p.service, p.optedOut ?? null, p.now],
     );
     return rows[0]!;
   }
@@ -100,12 +102,12 @@ export class Store {
   }
 
   /** Returns undefined if the code is already taken (caller retries). */
-  async createRound(r: { code: string; realm: Realm; hostId: string; minutes: number; now: Date }): Promise<Round | undefined> {
+  async createRound(r: { code: string; realm: Realm; hostId: string; minutes: number; now: Date; kind?: RoundKind }): Promise<Round | undefined> {
     const { rows } = await this.sql.query<Round>(
-      `insert into rounds (id, code, realm, host_id, phase, duration_minutes, created_at)
-       values ($1, $2, $3, $4, 'lobby', $5, $6)
+      `insert into rounds (id, code, realm, kind, host_id, phase, duration_minutes, created_at)
+       values ($1, $2, $3, $4, $5, 'lobby', $6, $7)
        on conflict (code) do nothing returning *`,
-      [randomUUID(), r.code, r.realm, r.hostId, r.minutes, r.now],
+      [randomUUID(), r.code, r.realm, r.kind ?? "normal", r.hostId, r.minutes, r.now],
     );
     return rows[0];
   }
@@ -226,6 +228,36 @@ export class Store {
       `insert into turns (at, realm, direction, role, text, latency_ms) values ($1, $2, $3, $4, $5, $6)`,
       [t.at, t.realm, t.direction, t.role, t.text, t.latencyMs ?? null],
     );
+  }
+
+  /** Public aggregates for the companion page. Counts only, never names. */
+  async stats(realm: Realm) {
+    const { rows } = await this.sql.query<{ kind: string; phase: string; rounds: string; players: string }>(
+      `select r.kind, r.phase, count(distinct r.id)::text as rounds, count(p.person_id)::text as players
+       from rounds r left join players p on p.round_id = r.id
+       where r.realm = $1 group by r.kind, r.phase`,
+      [realm],
+    );
+    const { rows: people } = await this.sql.query<{ n: string }>(
+      `select count(distinct p.person_id)::text as n from players p join rounds r on r.id = p.round_id
+       where r.realm = $1 and r.kind = 'normal' and r.phase in ('wrapped', 'confession', 'done')`,
+      [realm],
+    );
+    const { rows: done } = await this.sql.query<{ n: string; k: string }>(
+      `select coalesce(sum(result_n), 0)::text as n, coalesce(sum(result_k), 0)::text as k
+       from rounds where realm = $1 and kind = 'normal' and phase = 'done'`,
+      [realm],
+    );
+    const count = (kind: string, phases: string[]) =>
+      rows.filter((r) => r.kind === kind && phases.includes(r.phase)).reduce((a, r) => a + Number(r.rounds), 0);
+    return {
+      rounds_finished: count("normal", ["done"]),
+      rounds_in_play: count("normal", ["wrapped", "confession"]),
+      rounds_in_lobby: count("normal", ["lobby"]),
+      players_with_a_gift: Number(people[0]?.n ?? 0),
+      confession_answers: Number(done[0]?.n ?? 0),
+      demo_rounds: count("demo", ["wrapped", "confession", "done"]),
+    };
   }
 
   async recentTurns(realm: Realm, limit: number) {

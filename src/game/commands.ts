@@ -11,6 +11,7 @@ export const MAX_GIFT = 500;
 
 export type Command =
   | { type: "start" }
+  | { type: "demo" }
   | { type: "help" }
   | { type: "new"; minutes: number }
   | { type: "join"; code: string; name: string | undefined }
@@ -68,8 +69,9 @@ export function parseCommand(text: string): Command {
 
   if (/^(YES|Y|YEP|YEAH)$/.test(whole)) return { type: "answer", answer: "YES" };
   if (/^(NO|N|NOPE|NAH)$/.test(whole)) return { type: "answer", answer: "NO" };
-  if (/^(START|HI|HELLO|HEY)$/.test(whole)) return { type: "start" };
+  if (/^(START|UNSTOP|HI|HELLO|HEY)$/.test(whole)) return { type: "start" };
   if (/^(HELP|MENU|\?|COMMANDS)$/.test(whole)) return { type: "help" };
+  if (/^(DEMO|TRY|PLAY|PLAY DEMO|DEMO ROUND)$/.test(whole)) return { type: "demo" };
   if (/^(STATUS|WHO)$/.test(whole)) return { type: "status" };
   if (/^(SEND|WRAP|SEND GIFTS)$/.test(whole)) return { type: "send" };
   if (/^REVEAL( NOW)?$/.test(whole)) return { type: "reveal_now" };

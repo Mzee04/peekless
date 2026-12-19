@@ -109,6 +109,8 @@ describe("redaction", () => {
     expect(inboundLogText(parseCommand("JOIN PEEK-7K2Q Ada"), "JOIN PEEK-7K2Q Ada")).toBe("JOIN PEEK-•••• [name]");
     expect(inboundLogText(parseCommand("YES"), "YES")).toBe("[confession answer]");
     expect(inboundLogText(parseCommand("NO"), "NO")).toBe("[confession answer]");
-    expect(inboundLogText(parseCommand("my number is +15551234567"), "my number is +15551234567")).toBe("my number is [phone]");
+    expect(inboundLogText(parseCommand("hi it's Tolu, +15551234567"), "hi it's Tolu, +15551234567")).toBe("[other text]");
+    expect(inboundLogText(parseCommand("JOIN banana"), "JOIN banana")).toBe("JOIN [not understood]");
+    expect(inboundLogText(parseCommand("DEMO"), "DEMO")).toBe("DEMO");
   });
 });

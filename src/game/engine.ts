@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { CONFETTI, INVISIBLE_INK, type Effect } from "../linq/client.js";
 import { inboundLogText, redact, type Sensitive } from "../privacy/redact.js";
 import type { Person, Player, Realm, Round, Store } from "../store/store.js";
 import { generateCode } from "./codes.js";
 import { parseCommand, MAX_GIFT, type Command } from "./commands.js";
 import * as copy from "./copy.js";
-import { estimate } from "./estimator.js";
+import { diceAnswer, estimate } from "./estimator.js";
 
 // The Peekless round engine. Pure game logic over the store: it decides what
 // to say and to whom; the caller (webhook, web tester, simulator) delivers.
@@ -15,6 +15,15 @@ import { estimate } from "./estimator.js";
 // moves on as soon as anyone texts or loads a page after its deadline.
 
 export const MIN_PLAYERS = 3;
+export const DEMO_MINUTES = 1;
+export const DEMO_SIM_PLAYERS = ["Sim Ada", "Sim Ben", "Sim Chidi"];
+const DEMO_GIFTS = [
+  "a virtual gingerbread cookie 🍪",
+  "socks. Of course it's socks 🧦",
+  "a coupon for one (1) free hug 🤗",
+  "an imaginary pony 🐴",
+  "a tiny invisible Christmas tree 🎄",
+];
 const MIN_CONFESSION_MIN = 10;
 const MAX_CONFESSION_MIN = 12 * 60;
 
@@ -65,6 +74,7 @@ export interface Handled {
   inboundLog: string;
   replies: Outgoing[]; // to the sender
   fanout: Outgoing[]; // to everyone else (and timed round events)
+  wakeAt?: Date; // a round falls due at this time: run tick() then
 }
 
 interface Draft {
@@ -131,13 +141,22 @@ async function revealRound(deps: EngineDeps, round: Round): Promise<Outgoing[]> 
     confession_deadline: new Date(now.getTime() + minutes(confessionMin)),
   });
   if (!won) return []; // someone else already revealed it
+  if (round.kind === "demo") {
+    // The simulated players answer at once by the same dice rule, each with
+    // a private 40% chance of having "peeked". None of them is a real person.
+    for (const p of await store.listPlayers(round.id)) {
+      if (!p.person_id.startsWith("demo_")) continue;
+      await store.recordAnswer(round.id, p.person_id, diceAnswer(randomInt(1, 7), randomInt(0, 10) < 4) === "YES", now);
+    }
+  }
   const players = await store.listPlayers(round.id);
   const { host, people } = await peopleFor(store, round, players);
   const drafts: Draft[] = [];
   for (const p of eligible(players, people)) {
     const to = people.get(p.person_id);
     if (!to) continue;
-    drafts.push({ to, text: copy.DICE_RULES, kind: "confession", role: "player", key: `${round.id}:confession:${p.person_id}` });
+    const rules = round.kind === "demo" ? `${copy.DICE_RULES}\n(The 3 simulated players have already answered.)` : copy.DICE_RULES;
+    drafts.push({ to, text: rules, kind: "confession", role: "player", key: `${round.id}:confession:${p.person_id}` });
     if (p.gift) {
       drafts.push({ to, text: copy.unwrapped(p.gift), kind: "unwrap", role: "player", effect: CONFETTI, key: `${round.id}:unwrap:${p.person_id}` });
     }
@@ -161,7 +180,11 @@ async function finishRound(deps: EngineDeps, round: Round): Promise<Outgoing[]> 
   const drafts: Draft[] = [];
   for (const p of eligible(players, people)) {
     const to = people.get(p.person_id);
-    if (to) drafts.push({ to, text: `${copy.resultText(e, n, total)}\nText NEW to host your own round.`, kind: "result", role: "player", key: `${round.id}:result:${p.person_id}` });
+    const tail =
+      round.kind === "demo"
+        ? `\n(Demo: ${DEMO_SIM_PLAYERS.length} of the ${total} players were simulated.) Text NEW to host a real round with friends.`
+        : "\nText NEW to host your own round.";
+    if (to) drafts.push({ to, text: `${copy.resultText(e, n, total)}${tail}`, kind: "result", role: "player", key: `${round.id}:result:${p.person_id}` });
   }
   if (host) {
     drafts.push({ to: host, text: `${copy.resultText(e, n, total, true)}\nRound ${round.code} is closed. Text NEW to host another.`, kind: "result", role: "host", key: `${round.id}:result-host` });
@@ -180,6 +203,10 @@ export async function tick(deps: EngineDeps): Promise<Outgoing[]> {
 }
 
 // ---------------------------------------------------------------- commands
+
+function demoNote(round: Round): string {
+  return `\nThis is a demo round. ${round.phase === "wrapped" ? "REVEAL to skip ahead. " : ""}NEW starts a real one.`;
+}
 
 function resolveGift(raw: string, players: Player[]): { player?: Player; target: string; text: string } {
   const byTarget = (target: string) => {
@@ -235,12 +262,20 @@ function statusText(round: Round, role: Role, players: Player[], me: Player | un
   return copy.DICE_RULES;
 }
 
-async function handle(deps: EngineDeps, me: Person, cmd: Command, active: { round: Round; role: "host" | "player" } | undefined): Promise<{ replies: Draft[]; fanout: Outgoing[]; roundId?: string }> {
+async function handle(deps: EngineDeps, me: Person, cmd: Command, activeIn: { round: Round; role: "host" | "player" } | undefined): Promise<{ replies: Draft[]; fanout: Outgoing[]; roundId?: string; wakeAt?: Date }> {
   const { store, realm, now } = deps;
-  const role: Role = active?.role ?? "visitor";
-  const r = (text: string, extra: Partial<Draft> = {}): Draft => ({ to: me, text, kind: "reply", role, ...extra });
+  let active = activeIn;
+  let role: Role = active?.role ?? "visitor";
+  const r = (text: string, extra: Partial<Draft> = {}): Draft => ({ to: me, text, kind: "reply", role: active?.role ?? "visitor", ...extra });
   const say = (text: string) => ({ replies: [r(text)], fanout: [] as Outgoing[], roundId: active?.round.id });
-  const round = active?.round;
+  let round = active?.round;
+  if (round?.kind === "demo" && (cmd.type === "new" || cmd.type === "join" || cmd.type === "demo")) {
+    // A demo never blocks a real round: leaving it just ends it.
+    await store.transition(round.id, round.phase, "expired");
+    round = undefined;
+    active = undefined;
+    role = "visitor";
+  }
   const players = round ? await store.listPlayers(round.id) : [];
   const mine = players.find((p) => p.person_id === me.id);
 
@@ -269,6 +304,7 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, active: { roun
     case "help": {
       if (!round) return say(copy.MENU);
       const status = statusText(round, role, players, mine, now);
+      if (round.kind === "demo") return say(status + demoNote(round));
       const extra =
         role === "host" && round.phase === "lobby"
           ? "\nCommands: GIFT <name>: <gift> · STATUS · SEND"
@@ -283,7 +319,36 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, active: { roun
     }
 
     case "status":
-      return say(round ? statusText(round, role, players, mine, now) : "You're not in a round. Text NEW to host one, or JOIN PEEK-XXXX to play.");
+      if (!round) return say("You're not in a round. Text NEW to host one, JOIN PEEK-XXXX to play, or DEMO to try it solo.");
+      return say(statusText(round, role, players, mine, now) + (round.kind === "demo" ? demoNote(round) : ""));
+
+    case "demo": {
+      if (round) return say(`You're already in ${round.code}. Finish that round first (STATUS to see where it is).`);
+      let created: Round | undefined;
+      for (let i = 0; i < 8 && !created; i++) {
+        created = await store.createRound({ code: generateCode(), realm, hostId: `demo_host_${randomUUID()}`, minutes: DEMO_MINUTES, now, kind: "demo" });
+      }
+      if (!created) return say("Sorry, I couldn't start a demo just now. Try DEMO again.");
+      const wrap = me.service === "iMessage" ? "ink" : "sealed";
+      const gift = DEMO_GIFTS[randomInt(0, DEMO_GIFTS.length)]!;
+      await store.addPlayer({ roundId: created.id, personId: me.id, name: "You", wrap, now });
+      await store.setGift(created.id, me.id, gift);
+      for (const [i, name] of DEMO_SIM_PLAYERS.entries()) {
+        const simId = `demo_${created.id}_${i + 1}`;
+        await store.addPlayer({ roundId: created.id, personId: simId, name, wrap: "ink", now });
+        await store.setGift(created.id, simId, "a simulated gift");
+      }
+      const revealAt = new Date(now.getTime() + minutes(DEMO_MINUTES));
+      await store.transition(created.id, "lobby", "wrapped", { wrapped_at: now, reveal_at: revealAt, player_count: DEMO_SIM_PLAYERS.length + 1 });
+      const intro =
+        `🎲 Demo round: you + 3 simulated players (${DEMO_SIM_PLAYERS.join(", ")}). They're not real people; they answer by themselves.\n` +
+        (wrap === "ink"
+          ? "Your gift is next, under invisible ink. Peek if you dare. The reveal comes in about a minute, or text REVEAL to go now."
+          : "Your phone isn't on iMessage, so your gift stays sealed until the reveal: in about a minute, or text REVEAL to go now.");
+      const replies: Draft[] = [r(intro, { role: "player" })];
+      if (wrap === "ink") replies.push(r(`🎁 ${gift}`, { kind: "gift", role: "player", effect: INVISIBLE_INK, key: `${created.id}:gift:${me.id}` }));
+      return { replies, fanout: [], roundId: created.id, wakeAt: revealAt };
+    }
 
     case "new": {
       if (round) return say(`You're already in ${round.code} as ${role}. Finish that round first (STATUS to see where it is).`);
@@ -386,14 +451,16 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, active: { roun
       }
       fanout.push(...finish(drafts, sensitiveOf(wrapped), `${round.id}:send`));
       const sealedNames = wrapped.filter((p) => p.wrap === "sealed").map((p) => p.name);
-      return { replies: [r(copy.sentToHost(wrapped.length, round.duration_minutes, sealedNames))], fanout, roundId: round.id };
+      return { replies: [r(copy.sentToHost(wrapped.length, round.duration_minutes, sealedNames))], fanout, roundId: round.id, wakeAt: won.reveal_at ?? undefined };
     }
 
     case "reveal_now": {
-      if (!round || role !== "host") return say(round ? "Only the host can reveal early. Hang tight 🤫" : "You're not hosting a round.");
+      const demoPlayer = round?.kind === "demo" && role === "player";
+      if (!round || (role !== "host" && !demoPlayer)) return say(round ? "Only the host can reveal early. Hang tight 🤫" : "You're not hosting a round.");
       if (round.phase === "lobby") return say("Send the gifts first (SEND), then you can reveal.");
       if (round.phase === "confession") return say("The confession is already open.");
       const fanout = await revealRound(deps, round);
+      if (demoPlayer) return { replies: [], fanout, roundId: round.id };
       const hostMsg = fanout.filter((o) => o.personId === me.id);
       const others = fanout.filter((o) => o.personId !== me.id);
       return { replies: hostMsg.length ? [] : [r("Revealing now 🎲")], fanout: [...hostMsg, ...others], roundId: round.id };
@@ -450,7 +517,11 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, active: { roun
 export async function handleInbound(deps: EngineDeps, msg: Incoming, eventKey: string = randomUUID()): Promise<Handled> {
   const { store, realm, now } = deps;
   const cmd = parseCommand(msg.text);
-  const me = await store.upsertPerson({ id: msg.personId, realm, chatId: msg.chatId, service: msg.service, now, optedOut: cmd.type === "stop" });
+  // STOP opts out; only START opts back in. Anything else keeps the current state.
+  // A greeting like "hello?" doesn't count: opting back in takes the word START (or UNSTOP).
+  const optIn = /^\s*(start|unstop)[.!]*\s*$/i.test(msg.text);
+  const optedOut = cmd.type === "stop" ? true : optIn ? false : undefined;
+  const me = await store.upsertPerson({ id: msg.personId, realm, chatId: msg.chatId, service: msg.service, now, optedOut });
   const timed = await tick(deps);
   const active = await store.activeRoundFor(me.id, realm);
   const before = active ? await store.listPlayers(active.round.id) : [];
@@ -463,7 +534,14 @@ export async function handleInbound(deps: EngineDeps, msg: Incoming, eventKey: s
     command: cmd.type,
     role,
     inboundLog: inboundLogText(cmd, msg.text, sens),
-    replies: finish(result.replies, sens, `${eventKey}:r`),
-    fanout: [...timed, ...result.fanout],
+    // Everything addressed to the sender goes out with the reply, in order: a
+    // reveal this text set off first, then the reply, then what it caused.
+    replies: [
+      ...timed.filter((o) => o.personId === me.id),
+      ...finish(result.replies, sens, `${eventKey}:r`),
+      ...result.fanout.filter((o) => o.personId === me.id),
+    ],
+    fanout: [...timed, ...result.fanout].filter((o) => o.personId !== me.id),
+    ...(result.wakeAt ? { wakeAt: result.wakeAt } : {}),
   };
 }

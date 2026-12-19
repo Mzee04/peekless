@@ -20,6 +20,7 @@ export const SCHEMA: string[] = [
      id text primary key,
      code text not null unique,
      realm text not null,
+     kind text not null default 'normal',
      host_id text not null,
      phase text not null,
      duration_minutes integer not null,
@@ -66,5 +67,15 @@ export const SCHEMA: string[] = [
 ];
 
 export async function migrate(sql: Sql): Promise<void> {
-  for (const statement of SCHEMA) await sql.query(statement);
+  for (const statement of SCHEMA) {
+    try {
+      await sql.query(statement);
+    } catch (e) {
+      // Two cold starts creating the same table at once: the loser retries once.
+      await new Promise((r) => setTimeout(r, 200));
+      await sql.query(statement).catch(() => {
+        throw e;
+      });
+    }
+  }
 }

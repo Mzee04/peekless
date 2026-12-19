@@ -28,7 +28,7 @@ export function redact(text: string, sensitive: Sensitive = {}): string {
 }
 
 /** Log text for an inbound message, built from what the parser understood. */
-export function inboundLogText(cmd: Command, raw: string, sensitive: Sensitive = {}): string {
+export function inboundLogText(cmd: Command, raw: string, _sensitive: Sensitive = {}): string {
   switch (cmd.type) {
     case "join":
       return cmd.name ? "JOIN PEEK-•••• [name]" : "JOIN PEEK-••••";
@@ -43,8 +43,10 @@ export function inboundLogText(cmd: Command, raw: string, sensitive: Sensitive =
     case "new":
       return raw.trim().toUpperCase().slice(0, 16);
     case "unknown":
+      // Free text can hold names we can't know about, so it is never logged.
+      return "[other text]";
     case "invalid":
-      return redact(raw, sensitive).slice(0, 80);
+      return `${cmd.command} [not understood]`;
     default:
       return raw.trim().toUpperCase().replace(/\s+/g, " ").slice(0, 24);
   }

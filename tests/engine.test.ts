@@ -136,7 +136,9 @@ describe("happy path: host + 4 players, 24h round", () => {
     }
     expect(h.lastTo("host")).toContain("The dice say about 2 of 4 peeked. Nobody knows who.");
     expect(h.lastTo("host")).not.toContain("Did you?"); // the host didn't play
-    expect(last.fanout.filter((o) => o.kind === "result")).toHaveLength(5);
+    // Dee's own result goes out with Dee's reply; the other 4 fan out.
+    expect(last.replies.map((o) => o.kind)).toEqual(["reply", "result"]);
+    expect(last.fanout.filter((o) => o.kind === "result")).toHaveLength(4);
 
     // Gifts are wiped once the round is done; only totals remain.
     const { rows } = await sql.query<{ gift: string | null }>("select gift from players");
@@ -327,6 +329,35 @@ describe("rules and edge cases", () => {
     expect(h.to("Ada2").at(-1)!.text).toBe("🎁 by seat");
     expect(h.to("p3").at(-1)!.text).toBe("🎁 look under the bed");
     expect((await h.say("host", "GIFT Zed: x")).texts[0]).toContain("gifts are already out");
+  });
+});
+
+describe("solo DEMO round", () => {
+  it("plays you + 3 simulated players, and NEW during a demo ends it and opens a real round", async () => {
+    const h = harness();
+    const d = await h.say("solo", "DEMO");
+    expect(d.replies.map((o) => o.kind)).toEqual(["reply", "gift"]);
+    expect(d.wakeAt!.getTime() - h.now.getTime()).toBe(60_000);
+    const s = await h.say("solo", "STATUS");
+    expect(s.texts[0]).toContain("demo round");
+    const n = await h.say("solo", "NEW 30m");
+    expect(n.texts[0]).toContain("is open");
+    const { rows } = await sql.query<{ kind: string; phase: string }>("select kind, phase from rounds order by created_at, kind");
+    expect(rows).toEqual([
+      { kind: "demo", phase: "expired" },
+      { kind: "normal", phase: "lobby" },
+    ]);
+  });
+
+  it("the simulated players answer at reveal, so one real answer closes it", async () => {
+    const h = harness();
+    await h.say("solo", "DEMO");
+    await h.advance(1);
+    expect(h.lastTo("solo")).toContain("Unwrapped!");
+    const done = await h.say("solo", "YES");
+    expect(done.texts.at(-1)).toMatch(/about \d of 4 peeked[\s\S]*3 of the 4 players were simulated/);
+    const { rows } = await sql.query<{ yes_count: number; no_count: number }>("select yes_count, no_count from rounds");
+    expect(rows[0]!.yes_count + rows[0]!.no_count).toBe(4);
   });
 });
 
