@@ -68,7 +68,9 @@ Configuration: copy the names from `.env.example` into `.env.local` (gitignored)
 - [docs/DECISIONS.md](docs/DECISIONS.md): stack and design choices
 - [CHANGELOG.md](CHANGELOG.md): every version, tied to the feedback that caused it
 - [docs/MATH.md](docs/MATH.md): the dice math, worked example, and simulation output
-- JUDGES.md, docs/USERS.md: written as the milestones land
+- [JUDGES.md](JUDGES.md): a 6-minute path for judges, the judging map, Linq features used, proofs and honest limits
+- [docs/USERS.md](docs/USERS.md): real outside users, with permission
+- [traces/](traces/): redacted runs on the live number
 
 ## License
 

@@ -1,15 +1,26 @@
 # X launch thread (draft)
 
-Draft only. Toyyib posts it himself. Fill in real numbers and links only after
-a real round; never post placeholder figures. Tag event and sponsor accounts
-only after checking their real handles.
+Draft only. **Toyyib posts it himself.** Before posting:
 
-1/ Everyone has peeked at a Christmas gift. Peekless wraps each person's gift in iMessage invisible ink, then gets the group to confess with dice, without ever revealing who.
+- [ ] Replace `[REAL X]` and `[REAL N]` in 4/ with the result of a real round
+      with real people (from docs/USERS.md or the trace). Never post the
+      example numbers. If round #1 hasn't finished, use 4b/ instead.
+- [ ] Check the real X handles for Merry Shipmas, NERDCONF and Linq before
+      tagging anyone.
+- [ ] Attach the 60-second iPhone video to 1/ (or the blurred-bubble screenshot).
+
+Each post is under 280 characters (links count as 23).
+
+---
+
+1/ Everyone has peeked at a Christmas gift. Peekless wraps each person's gift in iMessage invisible ink, then gets the group to confess with dice, without ever revealing who. 🎁🎲
 
 2/ The host starts a round by text and gets a join code. Friends text JOIN, and each gift arrives in their own chat, blurred under invisible ink. Peek if you dare.
 
-3/ After 24 hours, Peekless asks each person privately: roll a die. 1-2 reply YES, 3-4 reply NO, 5-6 answer truthfully. That's randomized response, so a YES never proves anything about you.
+3/ On reveal day, Peekless asks each person privately: roll a die. 1-2 reply YES, 3-4 reply NO, 5-6 tell the truth. That's randomized response, so a YES never proves anything about you.
 
-4/ The group gets one line back: "The dice say about [REAL X] of [REAL N] peeked." We show the math and the noise, and we never show who.
+4/ The group gets one line back: "The dice say about [REAL X] of [REAL N] peeked. Nobody knows who." We show the range too, because the noise that protects you also blurs the count.
 
-5/ Built on Linq for Merry Shipmas by NERDCONF. No app and no login, just iMessage. Try it: [COMPANION URL], text START to [NUMBER]. Code: github.com/Mzee04/peekless
+4b/ (if no real round has finished yet) The group gets one line back: roughly how many peeked, with a range. Nobody knows who. Peekless stores only the YES/NO totals, never who said what.
+
+5/ No app, no login, just iMessage. Text START to +14045630924 to host a round, or DEMO to play a 1-minute round alone. Built on Linq for Merry Shipmas by NERDCONF. https://peekless.vercel.app · https://github.com/Mzee04/peekless

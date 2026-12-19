@@ -14,6 +14,14 @@ describe("name, challenge and pitch stay identical everywhere", () => {
     expect(readme).toContain(CHALLENGE);
   });
 
+  it("JUDGES.md carries the exact pitch, name, challenge and builder", () => {
+    const judges = readFileSync(new URL("../JUDGES.md", import.meta.url), "utf8");
+    expect(judges).toContain(PITCH);
+    expect(judges).toContain(APP_NAME);
+    expect(judges).toContain(CHALLENGE);
+    expect(judges).toContain("Toyyib Olamilekan");
+  });
+
   it("package.json description is the exact pitch", () => {
     expect(pkg.description).toBe(PITCH);
   });
