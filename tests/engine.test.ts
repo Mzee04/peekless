@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { DICE_RULES } from "../src/game/copy.js";
+import { DICE_RULE_LINE, DICE_RULES, demoConfession } from "../src/game/copy.js";
 import { handleInbound, tick, type Outgoing } from "../src/game/engine.js";
 import { createMemorySql } from "../src/store/pglite.js";
 import type { Sql } from "../src/store/sql.js";
@@ -122,7 +122,9 @@ describe("happy path: host + 4 players, 24h round", () => {
       expect(mine[0]!.text).toBe(DICE_RULES);
       expect(mine[1]!.effect).toEqual({ type: "screen", name: "confetti" });
     }
-    expect(h.to("Ada").at(-1)!.text).toBe("🎁 Unwrapped! Your gift: look in the blue tin");
+    expect(h.to("Ada").at(-1)!.text).toBe(
+      "🎁 Unwrapped! Your gift: look in the blue tin\n👉 Next: reply YES or NO by the dice rule above. The group result comes once everyone has answered.",
+    );
     expect(reveal.some((o) => o.personId === "host" && o.text.includes("Reveal time"))).toBe(true);
     expect(await h.advance(5)).toHaveLength(0);
 
@@ -298,7 +300,7 @@ describe("rules and edge cases", () => {
     expect(samBefore.some((o) => o.text.includes("secret gift for Sam"))).toBe(false);
     expect(samBefore.every((o) => !o.effect)).toBe(true);
     await h.advance(10);
-    expect(h.lastTo("Sam")).toBe("🎁 Unwrapped! Your gift: secret gift for Sam");
+    expect(h.lastTo("Sam")).toMatch(/^🎁 Unwrapped! Your gift: secret gift for Sam\n👉 Next: /);
   });
 
   it("hosts can't join their own round, and nobody can be in two rounds at once", async () => {
@@ -352,8 +354,15 @@ describe("solo DEMO round", () => {
   it("the simulated players answer at reveal, so one real answer closes it", async () => {
     const h = harness();
     await h.say("solo", "DEMO");
-    await h.advance(1);
-    expect(h.lastTo("solo")).toContain("Unwrapped!");
+    const revealed = await h.advance(1);
+    const mine = revealed.filter((o) => o.personId === "solo");
+    expect(mine.map((o) => o.kind)).toEqual(["confession", "unwrap"]);
+    expect(mine[0]!.text).toBe(demoConfession(3));
+    expect(mine[0]!.text).toContain(DICE_RULE_LINE);
+    expect(mine[1]!.text).toContain("👉 Next: reply YES or NO by the dice rule above. The simulated players are done");
+    expect(mine[1]!.effect).toEqual({ type: "screen", name: "confetti" });
+    const nudge = await h.say("solo", "hmm what now");
+    expect(nudge.texts[0]).toBe(`Reply YES or NO.\n${DICE_RULE_LINE}`);
     const done = await h.say("solo", "YES");
     expect(done.texts.at(-1)).toMatch(/^🎲 The dice say anywhere from \d to 4 of 4 peeked\.[\s\S]*Best guess: about \d\.[\s\S]*3 of the 4 players were simulated/);
     const { rows } = await sql.query<{ yes_count: number; no_count: number }>("select yes_count, no_count from rounds");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtLeft, fmtMinutes, leadsWithRange, resultText } from "../src/game/copy.js";
+import { DICE_RULE_LINE, demoConfession, fmtLeft, fmtMinutes, leadsWithRange, resultText, unwrapped } from "../src/game/copy.js";
 import { estimate } from "../src/game/estimator.js";
 
 describe("result wording", () => {
@@ -46,6 +46,19 @@ describe("result wording", () => {
   });
 
 
+  it("the DEMO confession prompt carries the one-line rule; the unwrap says what's next (v2, @erin)", () => {
+    expect(DICE_RULE_LINE).toBe("🎲 Dice rule: 1-2 → YES, 3-4 → NO, 5-6 → the truth. A YES might just be the dice, so it never proves you peeked.");
+    expect(DICE_RULE_LINE.includes("\n")).toBe(false);
+    expect(demoConfession(3).split("\n")).toEqual([
+      "Reveal time! Roll a die in private (any dice app works) and reply YES or NO.",
+      DICE_RULE_LINE,
+      "(The 3 simulated players have already answered.)",
+    ]);
+    expect(unwrapped("socks", true)).toBe(
+      "🎁 Unwrapped! Your gift: socks\n👉 Next: reply YES or NO by the dice rule above. The simulated players are done, so the result comes right after you.",
+    );
+    expect(unwrapped("socks").split("\n")[1]).toBe("👉 Next: reply YES or NO by the dice rule above. The group result comes once everyone has answered.");
+  });
 
   it("formats durations", () => {
     expect(fmtMinutes(10)).toBe("10 min");

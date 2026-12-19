@@ -29,6 +29,15 @@ export const DICE_RULES =
   "Your answer can't reveal you. Reply YES or NO.\n" +
   "(No die handy? Any dice app works.)";
 
+/** The dice rule in one line, with the reason a YES can't give anyone away. */
+export const DICE_RULE_LINE =
+  "🎲 Dice rule: 1-2 → YES, 3-4 → NO, 5-6 → the truth. A YES might just be the dice, so it never proves you peeked.";
+
+/** The confession prompt in a DEMO round: the rule sits right in it (v2, @erin). */
+export function demoConfession(simulated: number): string {
+  return `Reveal time! Roll a die in private (any dice app works) and reply YES or NO.\n${DICE_RULE_LINE}\n(The ${simulated} simulated players have already answered.)`;
+}
+
 export function roundOpened(code: string, minutes: number): string {
   return (
     `Round ${code} is open 🎄 Reveal is ${fmtMinutes(minutes)} after you send the gifts.\n\n` +
@@ -79,8 +88,12 @@ export function revealHost(code: string, count: number): string {
   return `🎲 Reveal time for ${code}. Everyone just got the dice confession. Results when all ${count} answer, or text RESULT.`;
 }
 
-export function unwrapped(gift: string): string {
-  return `🎁 Unwrapped! Your gift: ${gift}`;
+/** The unwrapped gift, plus one line on what to do next (v2, @erin). */
+export function unwrapped(gift: string, demo = false): string {
+  const next = demo
+    ? "Next: reply YES or NO by the dice rule above. The simulated players are done, so the result comes right after you."
+    : "Next: reply YES or NO by the dice rule above. The group result comes once everyone has answered.";
+  return `🎁 Unwrapped! Your gift: ${gift}\n👉 ${next}`;
 }
 
 /** Groups up to this size always lead the result with the range (v2, @helenn_szn). */

@@ -159,10 +159,11 @@ async function revealRound(deps: EngineDeps, round: Round): Promise<Outgoing[]> 
   for (const p of eligible(players, people)) {
     const to = people.get(p.person_id);
     if (!to) continue;
-    const rules = round.kind === "demo" ? `${copy.DICE_RULES}\n(The 3 simulated players have already answered.)` : copy.DICE_RULES;
+    const demo = round.kind === "demo";
+    const rules = demo ? copy.demoConfession(DEMO_SIM_PLAYERS.length) : copy.DICE_RULES;
     drafts.push({ to, text: rules, kind: "confession", role: "player", key: `${round.id}:confession:${p.person_id}` });
     if (p.gift) {
-      drafts.push({ to, text: copy.unwrapped(p.gift), kind: "unwrap", role: "player", effect: CONFETTI, key: `${round.id}:unwrap:${p.person_id}` });
+      drafts.push({ to, text: copy.unwrapped(p.gift, demo), kind: "unwrap", role: "player", effect: CONFETTI, key: `${round.id}:unwrap:${p.person_id}` });
     }
   }
   if (host) {
@@ -514,7 +515,7 @@ async function handle(deps: EngineDeps, me: Person, cmd: Command, activeIn: { ro
     case "unknown":
     default: {
       if (round?.phase === "wrapped" && role === "player") return say("🤫 Your gift is waiting. STATUS for time left, HELP for commands.");
-      if (round?.phase === "confession" && role === "player" && !mine?.answered_at) return say("Reply YES or NO by the dice rule. STATUS shows the rule again.");
+      if (round?.phase === "confession" && role === "player" && !mine?.answered_at) return say(`Reply YES or NO.\n${copy.DICE_RULE_LINE}`);
       return say(round ? "I didn't catch that. Text HELP for the commands." : copy.MENU);
     }
   }
